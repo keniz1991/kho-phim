@@ -9,7 +9,7 @@ body{background:#f5f7fb;color:#172334}.stat,.panel,.film{background:white;border
 <section class="stats"><div class="stat"><b id="nAll">19</b><span>Tổng phim</span></div><div class="stat"><b id="nWatching">0</b><span>Đang xem</span></div><div class="stat"><b id="nDone">0</b><span>Đã xem xong</span></div></section>
 <details class="panel" id="editor"><summary id="editorTitle">＋ Thêm phim</summary>
 <form id="form"><label for="name">Tên phim</label><input id="name" required maxlength="180" placeholder="Nhập tên phim">
-<div class="row"><div><label for="country">Quốc gia</label><select id="country"><option>Hàn Quốc</option><option>Trung Quốc</option><option>Việt Nam</option><option>Nhật Bản</option><option>Thái Lan</option><option>Mỹ</option><option>Anh</option><option>Chưa rõ</option><option>Khác</option></select></div><div><label for="platform">Nguồn xem</label><input id="platform" placeholder="Netflix, VieON..." maxlength="80"></div></div>
+<div class="actions"><button type="button" id="lookup">🔎 Tra cứu thông tin phim</button></div><p id="lookupStatus" class="small" role="status">Tự tìm sau khi nhập tên phim. Có thể sửa mọi thông tin trước khi lưu.</p><div id="lookupChoices"></div><div class="row"><div><label for="country">Quốc gia</label><select id="country"><option selected>Chưa rõ</option><option>Hàn Quốc</option><option>Trung Quốc</option><option>Việt Nam</option><option>Nhật Bản</option><option>Thái Lan</option><option>Mỹ</option><option>Anh</option><option>Khác</option></select></div><div><label for="platform">Nguồn xem</label><input id="platform" placeholder="Netflix, VieON..." maxlength="80"></div></div>
 <div class="row"><div><label for="episodes">Tổng số tập (0 nếu chưa rõ)</label><input id="episodes" type="number" min="0" max="100000" value="0" required></div><div><label for="watched">Đã xem tới tập</label><input id="watched" type="number" min="0" max="100000" value="0" required></div></div>
 <label for="url">Link xem phim</label><input id="url" type="url" placeholder="https://...">
 <label for="note">Ghi chú</label><textarea id="note" maxlength="1000"></textarea><div id="msg" role="status"></div>
@@ -19,7 +19,7 @@ body{background:#f5f7fb;color:#172334}.stat,.panel,.film{background:white;border
 <section id="list" aria-live="polite"></section>
 <details class="panel"><summary>🗃 Sao lưu / khôi phục</summary><p class="small">Danh sách và tiến độ được lưu trong Safari trên iPhone này, không tự đồng bộ với GitHub. Hãy sao lưu định kỳ để tránh mất dữ liệu khi xóa dữ liệu Safari hoặc đổi máy.</p>
 <div class="actions"><button type="button" id="recover">Khôi phục phim gốc đã xóa</button><button type="button" id="export">Xuất bản sao JSON</button><button type="button" id="import">Nhập bản sao JSON</button></div><label for="json">Dữ liệu sao lưu</label><textarea id="json" spellcheck="false" placeholder="Bấm Xuất hoặc dán JSON từ bản sao cũ"></textarea><p class="small" id="backupStatus"></p></details>
-<p class="small">Nguồn xem được nhập sẵn theo danh sách ban đầu, một số nguồn chưa xác minh tại Việt Nam. Nút “Tìm nguồn” mở Google để tra cứu, chưa phải tìm kiếm tự động bằng ChatGPT.</p>
+<p class="small">Tra cứu tự động sử dụng Wikipedia, Wikidata và TVmaze; nguồn phát hành có thể không khả dụng tại Việt Nam. Nút “Tìm nguồn” mở Google để kiểm tra thêm.</p>
 </main><script>
 (function(){
 "use strict";
@@ -63,7 +63,7 @@ el("list").innerHTML=found.map(function(m){var percent=m.episodes?Math.round(m.w
 return '<article class="film"><div class="headrow"><button class="movieTitle" data-toggle="'+safeText(m.id)+'"><span class="title">'+safeText(m.name)+'</span><span class="compactmeta">'+safeText(m.country)+' · '+m.watched+'/'+(m.episodes||"?")+' tập ⌄</span></button><select class="statusSelect" aria-label="Trạng thái phim" data-status="'+safeText(m.id)+'"><option value="new" '+(state(m)==='new'?'selected':'')+'>Muốn xem</option><option value="watch" '+(state(m)==='watch'?'selected':'')+'>Đang xem</option><option value="done" '+(state(m)==='done'?'selected':'')+'>Đã xem</option></select></div><details data-film="'+safeText(m.id)+'" '+(opened.has(m.id)?'open':'')+'><summary hidden>Chi tiết</summary><div class="detailbody"><div class="muted">'+safeText(m.platform||"Chưa rõ")+'</div><div class="muted" style="margin-top:13px">Đã xem '+m.watched+' / '+(m.episodes||"?")+' tập'+(m.episodes?' · '+percent+'%':'')+'</div><div class="progress"><div style="width:'+percent+'%"></div></div>'+(m.note?'<div class="note">'+safeText(m.note)+'</div>':'')+'<div class="actions"><button data-action="minus" data-id="'+safeText(m.id)+'" '+(m.watched===0?'disabled':'')+'>− 1 tập</button><button data-action="plus" data-id="'+safeText(m.id)+'" '+(m.episodes===0||m.watched>=m.episodes?'disabled':'')+'>＋ 1 tập</button><button data-action="edit" data-id="'+safeText(m.id)+'">Sửa</button><button data-action="delete" data-id="'+safeText(m.id)+'">Xóa</button>'+(safeLink(m.url)?'<a class="linkbtn" target="_blank" rel="noopener noreferrer" href="'+safeText(safeLink(m.url))+'">▶ Xem phim</a>':'')+'<a class="linkbtn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+encodeURIComponent(m.name+" xem phim ở đâu Netflix FPT Play VieON Việt Nam")+'">🔎 Tìm nguồn</a></div></div></details></article>'
 }).join("");
 }
-function reset(){editing=null;el("form").reset();el("editorTitle").textContent="＋ Thêm phim";el("msg").textContent=""}
+function reset(){lookupCancel();editing=null;el("form").reset();el("editorTitle").textContent="＋ Thêm phim";el("msg").textContent=""}
 el("form").addEventListener("submit",function(e){e.preventDefault();var m={id:editing||"m-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:el("name").value.trim(),country:el("country").value,platform:el("platform").value.trim()||"Chưa rõ",episodes:Number(el("episodes").value),watched:Number(el("watched").value),url:el("url").value.trim(),note:el("note").value.trim()};if(!valid(m)||m.name.length>180){el("msg").textContent="Hãy kiểm tra tên phim và số tập đã xem.";return}if(m.url&&!safeLink(m.url)){el("msg").textContent="Link xem phải bắt đầu bằng http:// hoặc https://";return}if(editing)films=films.map(function(x){return x.id===editing?{...m,manualState:x.manualState}:x});else films.unshift(m);save();reset();el("editor").open=false;filter="all";render()});
 el("cancel").addEventListener("click",function(){reset();el("editor").open=false});
 el("search").addEventListener("input",render);
@@ -78,6 +78,56 @@ save();render()});
 el("recover").addEventListener("click",function(){var missing=seed.filter(s=>!films.some(m=>m.id===s.id||m.name===s.name));films.push(...missing.map(m=>({...m})));save();render();el("backupStatus").textContent="Đã khôi phục "+missing.length+" phim gốc bị thiếu."});
 el("export").addEventListener("click",function(){el("json").value=JSON.stringify(films,null,2);el("json").focus();el("json").select();el("backupStatus").textContent="Sao chép dữ liệu trong ô này để lưu vào Ghi chú hoặc Tệp."});
 el("import").addEventListener("click",function(){try{var d=JSON.parse(el("json").value);if(!Array.isArray(d)||d.length>3000||!d.every(valid))throw Error();films=d.map(function(m,i){return {id:"import-"+i+"-"+Date.now(),name:m.name,country:String(m.country||"Chưa rõ"),platform:String(m.platform||"Chưa rõ"),episodes:m.episodes,watched:m.watched,url:safeLink(m.url),note:String(m.note||""),manualState:m.manualState}});save();render();el("backupStatus").textContent="Đã khôi phục "+films.length+" phim."}catch(e){el("backupStatus").textContent="Bản sao không hợp lệ. Chưa thay đổi dữ liệu."}});
+
+var lookupTimer,lookupSeq=0,lookupController;
+function lookupCancel(){clearTimeout(lookupTimer);lookupSeq++;if(lookupController)lookupController.abort();el("lookupChoices").replaceChildren();el("lookupStatus").textContent="Tự tìm sau khi nhập tên phim. Có thể sửa mọi thông tin trước khi lưu."}
+function lookupSchedule(){lookupCancel();if(el("name").value.trim().length>=3)lookupTimer=setTimeout(lookupMovie,850)}
+el("name").addEventListener("input",lookupSchedule);
+el("lookup").addEventListener("click",function(){clearTimeout(lookupTimer);lookupMovie()});
+async function lookupMovie(){
+var title=el("name").value.trim();if(title.length<3)return;
+if(lookupController)lookupController.abort();lookupController=new AbortController();var signal=lookupController.signal,seq=++lookupSeq;
+var timeout=setTimeout(()=>lookupController&&seq===lookupSeq&&lookupController.abort(),18000);
+var box=el("lookupChoices"),statusEl=el("lookupStatus");box.replaceChildren();statusEl.textContent="Đang tìm thông tin phim...";
+var fields=["country","episodes","platform","url"],before=Object.fromEntries(fields.map(k=>[k,el(k).value]));
+async function get(url){var res=await fetch(url,{signal});if(!res.ok)throw Error("HTTP "+res.status);return res.json()}
+function wiki(lang,params){return get("https://"+lang+".wikipedia.org/w/api.php?origin=*&format=json&"+new URLSearchParams(params))}
+function wd(ids){return get("https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbgetentities&languages=vi%7Cen&props=labels%7Cclaims%7Csitelinks&ids="+encodeURIComponent(ids.join("|")))}
+function claims(e,p){return (e?.claims?.[p]||[]).filter(c=>c.rank!=="deprecated").map(c=>c.mainsnak?.datavalue?.value).filter(v=>v!=null)}
+function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim()}
+var countries={"Q884":"Hàn Quốc","Q148":"Trung Quốc","Q881":"Việt Nam","Q17":"Nhật Bản","Q869":"Thái Lan","Q30":"Mỹ","Q145":"Anh","Q865":"Đài Loan","Q8646":"Hồng Kông"};
+var codes={KR:"Hàn Quốc",CN:"Trung Quốc",VN:"Việt Nam",JP:"Nhật Bản",TH:"Thái Lan",US:"Mỹ",GB:"Anh",TW:"Đài Loan",HK:"Hồng Kông"};
+function apply(m,force){if(seq!==lookupSeq)return;function put(k,v){if(v!==undefined&&v!==null&&v!==""&&(force||el(k).value===before[k]))el(k).value=v}
+if(m.country){if(!Array.from(el("country").options).some(o=>o.value===m.country))el("country").add(new Option(m.country,m.country));put("country",m.country)}
+if(m.episodes>0)put("episodes",m.episodes);
+if(m.platform)put("platform",m.platform);
+if(m.url)put("url",m.url);
+statusEl.textContent="Đã điền thông tin từ "+m.source+". "+(m.platform?"Nguồn phát hành chưa xác minh tại Việt Nam. ":"Chưa tìm được nguồn xem. ")+"Hãy kiểm tra và sửa trước khi lưu.";
+}
+try{
+var results=[],seenIds=new Set();
+var searches=await Promise.allSettled(["vi","en"].map(lang=>wiki(lang,{action:"query",generator:"search",gsrsearch:title+" phim",gsrlimit:"6",prop:"pageprops",ppprop:"wikibase_item"})));
+var ids=[];searches.forEach(r=>{if(r.status==="fulfilled")Object.values(r.value.query?.pages||{}).forEach(p=>{var id=p.pageprops?.wikibase_item;if(id&&!ids.includes(id))ids.push(id)})});
+var english=[];
+if(ids.length){var entities=Object.values((await wd(ids)).entities||{});var validEntities=entities.filter(e=>claims(e,"P31").some(v=>["Q5398426","Q11424","Q1259759","Q15416","Q21191270","Q506240","Q24856","Q1983062"].includes(v.id))||claims(e,"P1113").length>0||claims(e,"P449").length>0);
+var refs=[...new Set(validEntities.flatMap(e=>["P495","P449","P750"].flatMap(p=>claims(e,p).map(v=>v.id).filter(Boolean))))].slice(0,45);
+var names={};if(refs.length){try{names=(await wd(refs)).entities||{}}catch(e){}}
+function label(e){return e?.labels?.vi?.value||e?.labels?.en?.value||""}
+validEntities.forEach(e=>{var name=label(e),en=e.labels?.en?.value||e.sitelinks?.enwiki?.title||"";if(en)english.push(en);var c=claims(e,"P495")[0]?.id;var eps=Number(claims(e,"P1113")[0]?.amount)||0;var providers=[...new Set(claims(e,"P750").map(v=>label(names[v.id])).filter(n=>/netflix|disney|vieon|fpt|iqiyi|wetv|amazon|prime video|apple tv|hulu|tv360|viki|youtube|wavve|tving|coupang/i.test(n)))];var year=claims(e,"P577")[0]?.time?.match(/\d{4}/)?.[0]||"";results.push({name:name||en,alias:en,country:countries[c]||label(names[c]),episodes:eps,platform:providers.join(", "),url:"",source:"Wikidata",year:year})});
+}
+var queries=[...new Set([title,...english.slice(0,3)])];var tv=await Promise.allSettled(queries.map(q=>get("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(q))));
+tv.forEach(r=>{if(r.status!=="fulfilled")return;r.value.slice(0,4).forEach(x=>{var s=x.show;if(!s||seenIds.has(s.id))return;seenIds.add(s.id);var ch=s.webChannel;results.push({name:s.name,alias:s.name,country:codes[s.network?.country?.code||ch?.country?.code]||"",episodes:0,platform:ch?.name||"",url:ch&&s.officialSite?safeLink(s.officialSite):"",source:"TVmaze",year:(s.premiered||"").slice(0,4),tvId:s.id})})});
+if(seq!==lookupSeq)return;
+results=results.filter(m=>m.name).sort((a,b)=>Number(norm(b.name)===norm(title)||norm(b.alias)===norm(title))-Number(norm(a.name)===norm(title)||norm(a.alias)===norm(title))).slice(0,10);
+if(!results.length){statusEl.textContent="Không tìm thấy phim. Thử tên gốc hoặc nhập thông tin thủ công.";return}
+async function choose(m,force){if(m.tvId&&!m.episodes){try{var ep=await get("https://api.tvmaze.com/shows/"+m.tvId+"/episodes");m.episodes=ep.length}catch(e){}}if(seq===lookupSeq)apply(m,force)}
+var select=document.createElement("select");select.setAttribute("aria-label","Chọn phim tìm được");var opt=new Option("Chọn đúng phim nếu có nhiều kết quả","");select.add(opt);results.forEach((m,i)=>select.add(new Option(m.name+(m.year?" ("+m.year+")":"")+" · "+(m.country||"Chưa rõ")+" · "+m.source,String(i))));box.append(select);
+select.addEventListener("change",()=>{if(select.value!=="")choose(results[Number(select.value)],true)});
+var exact=results.filter(m=>norm(m.name)===norm(title)||norm(m.alias)===norm(title));
+if(exact.length===1){select.value=String(results.indexOf(exact[0]));await choose(exact[0],false)}else if(exact.length>1&&new Set(exact.map(m=>m.year)).size===1){var best=exact.find(m=>m.episodes&&m.platform)||exact.find(m=>m.platform)||exact[0];select.value=String(results.indexOf(best));await choose(best,false)}else{statusEl.textContent="Tìm thấy "+results.length+" kết quả. Chọn đúng phim để tự điền thông tin."}
+}catch(e){if(seq===lookupSeq)statusEl.textContent="Tra cứu chưa thành công. Thử lại hoặc nhập thủ công."}finally{clearTimeout(timeout)}
+}
+
 save();render();
 })();
 </script></body></html>
