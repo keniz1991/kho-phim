@@ -1,1 +1,1 @@
-{"name":"Kho Phim","short_name":"Kho Phim","start_url":"./","scope":"./","display":"standalone","background_color":"#111318","theme_color":"#111318","lang":"vi"}
+{"name":"Kho Phim","short_name":"Kho Phim","start_url":"./","scope":"./","display":"standalone","background_color":"#111318","theme_color":"#111318","lang":"vi","icons":[{"src":"apple-touch-icon.png","sizes":"180x180","type":"image/png"},{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
