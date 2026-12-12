@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111318;color:#f5f5f5;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:760px;margin:auto;padding:24px 15px 90px}h1{font-size:30px;margin:0 0 6px}.sub{color:#aaa;font-size:13px}header{margin-bottom:22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:20px}.stat{background:#20232b;border-radius:14px;padding:13px}.stat b{display:block;font-size:27px}.stat span{font-size:12px;color:#b5b8c2}.panel,.film{border:1px solid #373b47;border-radius:15px;padding:15px;margin-bottom:12px;background:#191c23}summary{font-weight:700;cursor:pointer;padding:6px 0}label{display:block;font-size:13px;color:#c9cbd1;margin:10px 0 3px}input,select,textarea{width:100%;padding:12px;background:#252933;color:#fff;border:1px solid #454b57;border-radius:10px;font:16px inherit;font-size:16px}textarea{min-height:64px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:11px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}button,.linkbtn{appearance:none;border:1px solid #4a505d;border-radius:10px;padding:10px 13px;min-height:43px;background:#292e39;color:#fff;font:inherit;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}button.primary{background:#d62742;border-color:#d62742;font-weight:700}button:disabled{opacity:.4}.headrow{display:flex;justify-content:space-between;gap:8px;align-items:start}.title{font-size:18px;font-weight:700}.muted{color:#aaa;font-size:13px;margin-top:5px}.pill{border-radius:30px;font-size:11px;padding:6px 8px;background:#343844;white-space:nowrap}.progress{height:7px;border-radius:8px;background:#353945;overflow:hidden;margin:10px 0 3px}.progress>div{height:100%;background:#44b689;border-radius:8px}.filters{display:flex;gap:7px;overflow-x:auto;margin:12px 0 15px;padding-bottom:3px}.filters button{white-space:nowrap}.filters .chosen{background:#d62742;border-color:#d62742}.empty{text-align:center;color:#aaa;padding:32px 6px}.small{font-size:12px;color:#aeb0b9;margin:8px 0;line-height:1.5}.note{color:#c2c4ce;font-size:13px;margin-top:9px;overflow-wrap:anywhere}a{color:#c0d8ff}#msg{color:#ffd1d6;font-size:13px;margin-top:8px}#json{min-height:110px}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #f38fa0;outline-offset:2px}
 body{background:#f5f7fb;color:#172334}.stat,.panel,.film{background:white;border-color:#dce3ec}.stat span,.sub,.muted,.small,.note,label{color:#526174}input,select,textarea{background:#f8fafc;color:#172334;border-color:#d3dce8}button,.linkbtn{background:#edf2f8;color:#24364c;border-color:#d3dce8}button.primary,.filters .chosen{color:white;background:#2563eb;border-color:#2563eb}.progress{background:#e0e7ef}#msg{color:#a21b32}.film{padding:7px 10px;margin-bottom:5px}.title{font-size:15px;display:block}.movieTitle{flex:1;min-width:0;display:block;text-align:left;background:none;border:0;padding:5px;overflow-wrap:anywhere}.statusSelect{width:auto;max-width:115px;font-size:12px;padding:8px;border-radius:20px}.film .headrow{align-items:center}.detailbody{padding:8px 5px}.compactmeta{display:block;font-size:12px;color:#526174;margin-top:3px}a{color:#2459a8}.stars{display:flex;gap:2px;padding:0 5px 4px}.stars button{background:none;border:0;color:#aab2bf;font-size:25px;padding:0;width:36px;min-height:36px}.stars button.gold{color:#e6a500}.film .headrow{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:5px;align-items:start}.poster{width:42px;height:60px;object-fit:cover;border-radius:6px;background:#e2e8f0;display:grid;place-items:center}.poster img{width:100%;height:100%;object-fit:cover;border-radius:6px}.film .movieTitle{width:100%;min-height:0;padding:2px 0}.stars{gap:0;padding:0;justify-content:flex-end}.stars button{font-size:14px;width:19px;min-height:25px}.rightcol{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.posterPreview{max-height:110px;max-width:80px;object-fit:cover;border-radius:6px}</style><link rel="manifest" href="./manifest.webmanifest?v=4"><link rel="apple-touch-icon" sizes="180x180" href="/kho-phim/apple-touch-icon.png?v=5"><link rel="icon" href="./icon.svg"></head><body><main>
-<header><h1>🎬 Kho Phim</h1><div class="sub">Danh sách phim riêng của tôi · phiên bản 1.9</div></header>
+<header><h1>🎬 Kho Phim</h1><div class="sub">Danh sách phim riêng của tôi · phiên bản <span id="appVersion">2.0</span> <button type="button" id="refreshApp" style="min-height:30px;padding:3px 8px">🔄 Cập nhật app</button><span id="updateStatus" role="status"></span></div></header>
 <section class="stats"><div class="stat"><b id="nAll">19</b><span>Tổng phim</span></div><div class="stat"><b id="nWatching">0</b><span>Đang xem</span></div><div class="stat"><b id="nDone">0</b><span>Đã xem xong</span></div></section>
 <details class="panel" id="editor"><summary id="editorTitle">＋ Thêm phim</summary>
 <form id="form"><label for="name">Tên phim</label><input id="name" required maxlength="180" placeholder="Nhập tên phim">
@@ -148,5 +148,38 @@ if(exact.length===1){select.value=String(results.indexOf(exact[0]));await choose
 }
 
 save();render();fillPosters();
+
+var checkingUpdate=false,lastUpdateCheck=0;
+function reloadApp(){var u=new URL(location.href);u.searchParams.set("_refresh",Date.now());location.replace(u.href)}
+async function checkUpdate(manual){
+ if(checkingUpdate||(!manual&&Date.now()-lastUpdateCheck<15000))return;
+ if(!manual&&(editing!==null||el("editor").open))return;
+ checkingUpdate=true;lastUpdateCheck=Date.now();
+ var status=el("updateStatus"),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ if(manual)status.textContent=" Đang kiểm tra...";
+ try{
+ var u=new URL("./index.html",location.href);u.searchParams.set("_check",Date.now());
+ var res=await fetch(u.href,{cache:"no-store",signal:controller.signal});
+ if(!res.ok)throw Error("HTTP "+res.status);
+ var doc=new DOMParser().parseFromString(await res.text(),"text/html");
+ var remote=doc.getElementById("appVersion")?.textContent.trim();
+ if(!remote)throw Error("Version unavailable");
+ if(remote!==el("appVersion").textContent.trim()){
+ if(editing!==null||el("editor").open){status.textContent=" Có bản mới. Lưu phim rồi bấm cập nhật.";return}
+ status.textContent=" Đang tải bản mới...";reloadApp();return;
+ }
+ if(manual)status.textContent=" Đã là bản mới nhất.";
+ }catch(e){if(manual)status.textContent=" Chưa kiểm tra được. Thử lại khi có mạng."}
+ finally{clearTimeout(timer);checkingUpdate=false}
+}
+el("refreshApp").addEventListener("click",()=>checkUpdate(true));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate(false)});
+window.addEventListener("pageshow",()=>checkUpdate(false));
+window.addEventListener("focus",()=>checkUpdate(false));
+window.addEventListener("online",()=>checkUpdate(false));
+setInterval(()=>{if(!document.hidden)checkUpdate(false)},60000);
+if(new URL(location.href).searchParams.has("_refresh")){var clean=new URL(location.href);clean.searchParams.delete("_refresh");history.replaceState(history.state,"",clean.href)}
+checkUpdate(false);
+
 })();
 </script></body></html>
