@@ -1,0 +1,8 @@
+name = "kho-phim-lookup"
+main = "worker.mjs"
+compatibility_date = "2026-12-20"
+
+[[ratelimits]]
+name = "LOOKUP_LIMITER"
+namespace_id = "20261220"
+simple = { limit = 10, period = 60 }
