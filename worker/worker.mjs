@@ -22,7 +22,7 @@ function official(link){
  }catch{return null}
 }
 function titleAliases(t){
- return unique(String(t||"").split(/\s*[|｜]\s*|\s+[–—]\s+|\s+-\s+/).map(v=>v.trim().replace(/\s*\((?:19|20)\d{2}\)\s*$/,"")).filter(v=>v.length>=2&&!/^(?:tập\s*\d|episode\s*\d|season\s*\d|phần\s*\d|netflix|fpt play|vieon|watch online|xem phim|phim online|motchill|\d{4}$)/i.test(v)));
+ return unique(String(t||"").split(/\s*[|｜]\s*|\s+[–—]\s+|\s+-\s+/).map(v=>v.trim().replace(/\s*\((?:[^)]*\b(?:film|series|drama|phim)\b[^)]*|(?:19|20)\d{2})\)\s*$/i,"").replace(/^(?:watch|xem phim)\s+/i,"")).filter(v=>v.length>=2&&!/^(?:tập\s*\d|episode\s*\d|season\s*\d|phần\s*\d|netflix|fpt play|vieon|watch online|xem phim|phim online|motchill|wikipedia|imdb|mydramalist|asianwiki|kbs world|\d{4}$)/i.test(v)));
 }
 function metadata(row,title,countryHint,yearHint,kind){
  const titleText=String(row.title||""),snippet=String(row.snippet||""),attrs=Object.entries(row.attributes||{}).map(([k,v])=>k+": "+v).join(". ");
@@ -38,7 +38,7 @@ function metadata(row,title,countryHint,yearHint,kind){
  const cs=COUNTRIES.filter(x=>x[1].test(labelled||evidence)&&!(x[0]==="Việt Nam"&&!labelled&&!/phim việt nam|phim việt\b|vietnamese (?:drama|series|film)/i.test(evidence))).map(x=>x[0]);
  const country=cs.length===1?cs[0]:"";
  if(countryHint&&country&&country!==countryHint)return null;
- const yr=unique([...titleText.matchAll(/\((19\d{2}|20\d{2})\)|(?:^|[|–—])\s*(19\d{2}|20\d{2})\s*(?:[|–—]|$)/g),...evidence.matchAll(/(?:năm(?: (?:phát hành|sản xuất))?|release(?: date| year)?|premiered|first episode date|ngày phát sóng)\s*[:–-]?\s*(?:[^.;]{0,24}?\b)?(19\d{2}|20\d{2})\b/gi)].map(m=>safeYear(m[1]||m[2])));
+ const yr=unique([...titleText.matchAll(/\((19\d{2}|20\d{2})\)|(?:^|[|–—])\s*(19\d{2}|20\d{2})\s*(?:[|–—]|$)/g),...evidence.matchAll(/\b(19\d{2}|20\d{2})\s+(?:(?:south )?korean|chinese|japanese|thai|american|british|vietnamese)\s+(?:television|drama|series|film)/gi),...evidence.matchAll(/(?:năm(?: (?:phát hành|sản xuất))?|release(?: date| year)?|premiered|first episode date|ngày phát sóng)\s*[:–-]?\s*(?:[^.;]{0,24}?\b)?(19\d{2}|20\d{2})\b/gi)].map(m=>safeYear(m[1]||m[2])));
  const year=yr.length===1?yr[0]:0;
  if(yearHint&&year&&year!==yearHint)return null;
  const ranges=[...evidence.matchAll(/(?:tập|episodes?)\s*1\s*[-–—]\s*(\d{1,4})(?!\d)|(?:^|\s)(\d{1,4})\s*\/\s*(\d{1,4})\s*(?:tập|episodes?)/gi)].map(m=>episodes(m[1]||m[3]));
@@ -101,11 +101,11 @@ export default {
   let body;try{const raw=await request.text();if(raw.length>1024)return reply({error:"Too large"},413);body=JSON.parse(raw);if(!body||typeof body!=="object")return reply({error:"Bad request"},400)}catch{return reply({error:"Bad request"},400)}
   const title=String(body.title||"").trim(),country=COUNTRIES.some(c=>c[0]===body.country)?body.country:"",year=safeYear(body.year);
   if(title.length<3||title.length>180||/[\x00-\x1f\x7f]/.test(title))return reply({error:"Invalid title"},400);
-  const q=title.replace(/"/g,"")+" "+country+" "+(year||"");
+  const bare=title.replace(/"/g,""),q=bare+" "+country+" "+(year||"");
   const domains=SITES.map(x=>x[1]);
-  const group=(ds)=>"("+ds.map(d=>"site:"+d).join(" OR ")+") "+q;
-  const searches=[["Google",q+" phim thông tin số tập"],["FPT Play (Google)","site:fptplay.vn "+q],["Netflix (Google)","site:netflix.com "+q],["VieON (Google)","site:vieon.vn "+q],["Nền tảng châu Á (Google)",group(domains.slice(3,5).concat("viki.com"))],["Nền tảng khác (Google)",group(domains.slice(5,9).concat("youtube.com"))],["Motchill (Google)",q+" Motchill thông tin phim số tập"]];
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+  const group=(ds)=>"("+ds.map(d=>"site:"+d).join(" OR ")+") "+bare;
+  const searches=[["Google",q+" phim thông tin số tập"],["FPT Play (Google)","site:fptplay.vn "+bare],["Netflix (Google)","site:netflix.com "+bare],["VieON (Google)","site:vieon.vn "+bare],["Nền tảng châu Á (Google)",group(domains.slice(3,5).concat("viki.com"))],["Nền tảng khác (Google)",group(domains.slice(5,9).concat("youtube.com"))],["Motchill (Google)",q+" Motchill thông tin phim số tập"]];
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
   try{
    // Bounded concurrency avoids exceeding the Worker's simultaneous connection limit.
    const settled=[];
@@ -113,8 +113,22 @@ export default {
    const ok=settled.filter(x=>x.status==="fulfilled").length;
    if(!ok)return reply({error:"Search unavailable"},502);
    const rows=settled.flatMap((r,i)=>r.status==="fulfilled"?collect(r.value,title,country,year,searches[i][0]):[]);
+   const first=mergeEvidence(rows,title,country,year);
+   let more=0;
+   // When an exact official title is found but details are missing, resolve its alternate name.
+   // Do not spend extra credits if the title is ambiguous or the information is complete.
+   const trusted=first.filter(x=>x.officialMatch);
+   if(trusted.length===1&&(!trusted[0].country||!trusted[0].year||!trusted[0].episodes)){
+    const aliases=unique([trusted[0].alias,...trusted[0].aliases]).filter(x=>norm(x)!==norm(title)&&x.length<140);
+    const alias=aliases.find(x=>/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||aliases[0];
+    if(alias&&!ctrl.signal.aborted){
+     const a=alias.replace(/"/g,""),queries=[['Google (tên khác)','"'+a+'" phim drama số tập episodes năm phát hành'],['Nguồn chính thức (tên khác)','(site:fptplay.vn OR site:vieon.vn OR site:netflix.com OR site:iq.com OR site:wetv.vip) '+a]];
+     const extra=await Promise.allSettled(queries.map(x=>googleSearch(x[1],env,ctrl.signal)));
+     extra.forEach((r,i)=>{if(r.status==="fulfilled"){more++;rows.push(...collect(r.value,alias,country,year,queries[i][0]))}});
+    }
+   }
    const candidates=mergeEvidence(rows,title,country,year);
-   const status="Đã tìm Google và các nền tảng ("+ok+"/"+searches.length+" nhóm truy vấn thành công). "+(rows.some(x=>x.source.startsWith("Motchill"))?"Có thông tin đối chiếu từ Motchill.":"Chưa có dữ liệu Motchill đủ rõ.");
+   const status="Đã tìm Google và các nền tảng ("+ok+"/"+searches.length+" nhóm truy vấn thành công). "+(more?"Đã đối chiếu tên khác. ":"")+(rows.some(x=>x.source.startsWith("Motchill"))?"Có thông tin đối chiếu từ Motchill.":"Chưa có dữ liệu Motchill đủ rõ.");
    return reply({candidates,status});
   }finally{clearTimeout(timer)}
  }
