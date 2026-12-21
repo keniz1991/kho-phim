@@ -2,6 +2,7 @@
 // Returns metadata only; never returns playback URLs from unverified websites.
 const APP_ORIGIN="https://keniz1991.github.io";
 const PROVIDERS=["Coupang Play","Netflix","FPT Play","VieON","iQIYI","WeTV","Disney+","Prime Video","Galaxy Play","Viki","Apple TV+","TVING","Wavve","TV360","K+"];
+/** @type {[string, RegExp, string][]} */
 const COUNTRIES=[["Hàn Quốc",/hàn quốc|south korea(?:n)?|korean (?:drama|series|film|television)/i,"Korean"],["Trung Quốc",/trung quốc|china|chinese (?:drama|series|film)/i,"Chinese"],["Nhật Bản",/nhật bản|japan(?:ese)?/i,"Japanese"],["Việt Nam",/việt nam|vietnam(?:ese)?/i,"Vietnamese"],["Thái Lan",/thái lan|thailand|thai (?:drama|series|film)/i,"Thai"],["Mỹ",/quốc gia:\s*mỹ|united states|american (?:drama|series|film|television)/i,"American"],["Anh",/quốc gia:\s*anh|united kingdom|british (?:drama|series|film|television)/i,"British"]];
 const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/đ/g,"d").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const escapeRE=v=>v.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -69,7 +70,7 @@ export default {
   if(!await equal(request.headers.get("X-Lookup-Token"),env.LOOKUP_TOKEN))return reply({error:"Unauthorized"},401);
   // Optional Cloudflare native rate-limit binding: 10 lookups per minute per device IP.
   if(env.LOOKUP_LIMITER){const {success}=await env.LOOKUP_LIMITER.limit({key:request.headers.get("CF-Connecting-IP")||"default"});if(!success)return reply({error:"Slow down"},429)}
-  let body;try{const raw=await request.text();if(raw.length>1024)return reply({error:"Too large"},413);body=JSON.parse(raw)}catch{return reply({error:"Bad request"},400)}
+  let body;try{const raw=await request.text();if(raw.length>1024)return reply({error:"Too large"},413);body=JSON.parse(raw);if(!body||typeof body!=="object")return reply({error:"Bad request"},400)}catch{return reply({error:"Bad request"},400)}
   const title=String(body.title||"").trim(),country=COUNTRIES.some(c=>c[0]===body.country)?body.country:"",year=safeYear(body.year);
   if(title.length<3||title.length>180||/[\x00-\x1f\x7f]/.test(title))return reply({error:"Invalid title"},400);
   const english=COUNTRIES.find(x=>x[0]===country)?.[2]||"";
