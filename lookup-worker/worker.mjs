@@ -10,25 +10,45 @@ const safeYear=v=>Number(v)>=1888&&Number(v)<=2100?Number(v):0;
 const episodes=v=>Number.isInteger(Number(v))&&Number(v)>0&&Number(v)<=10000?Number(v):0;
 const unique=a=>[...new Set(a.filter(Boolean))];
 function host(link){try{return new URL(link).hostname.toLowerCase().replace(/^www\./,"")}catch{return ""}}
+// Search Google with each major provider and grouped long-tail domains.
+/** @type {[string, string, RegExp][]} */
+const SITES=[["FPT Play","fptplay.vn",/\/xem-video\//i],["Netflix","netflix.com",/\/(?:title|watch)\/\d+/i],["VieON","vieon.vn",/\/[^/]+\.html$/i],["iQIYI","iq.com",/\/(?:play|album)\//i],["WeTV","wetv.vip",/\/(?:play|album)\//i],["TV360","tv360.vn",/\/(?:movie|phim|video|series|xem)\//i],["K+","kplus.vn",/\/(?:phim|movie|watch)\//i],["Disney+","disneyplus.com",/\/(?:movies|series|browse)\//i],["Prime Video","primevideo.com",/\/(?:detail|dp)\//i],["Viki","viki.com",/\/tv\//i],["YouTube","youtube.com",/\/(?:watch|playlist)$/i]];
+function official(link){
+ try{const u=new URL(link),h=host(link),s=SITES.find(x=>h===x[1]||h.endsWith("."+x[1]));
+ if(u.protocol!=="https:"||!s||!s[2].test(u.pathname))return null;
+ // YouTube search alone can't establish licensed availability.
+ if(s[0]==="YouTube")return null;
+ return {platform:s[0],url:u.origin+u.pathname,domain:h};
+ }catch{return null}
+}
+function titleAliases(t){
+ return unique(String(t||"").split(/\s*[|｜]\s*|\s+[–—]\s+|\s+-\s+/).map(v=>v.trim().replace(/\s*\((?:[^)]*\b(?:film|series|drama|phim)\b[^)]*|(?:19|20)\d{2})\)\s*$/i,"").replace(/^(?:watch|xem phim)\s+/i,"")).filter(v=>v.length>=2&&!/^(?:tập\s*\d|episode\s*\d|season\s*\d|phần\s*\d|netflix|fpt play|vieon|watch online|xem phim|phim online|motchill|wikipedia|imdb|mydramalist|asianwiki|kbs world|\d{4}$)/i.test(v)));
+}
 function metadata(row,title,countryHint,yearHint,kind){
  const titleText=String(row.title||""),snippet=String(row.snippet||""),attrs=Object.entries(row.attributes||{}).map(([k,v])=>k+": "+v).join(". ");
- const evidence=titleText+" "+snippet+" "+attrs;
- const q=norm(title);
- if(!q||!new RegExp("(?:^| )"+escapeRE(q)+"(?: |$)").test(norm(titleText)))return null;
- // Require evidence of media, and don't infer country from the search query itself.
- if(!/phim|drama|television|tv series|series|episodes?|\btập\b|season|film|movie/i.test(evidence))return null;
- const cs=COUNTRIES.filter(x=>x[1].test(evidence)).map(x=>x[0]);
+ const evidence=titleText+" "+snippet+" "+attrs, q=norm(title);
+ const aliases=titleAliases(titleText), exact=aliases.some(a=>norm(a)===q);
+ const domain=host(row.link), verified=official(row.link);
+ if(!q||(!exact&&!new RegExp("(?:^| )"+escapeRE(q)+"(?: |$)").test(norm(titleText))))return null;
+ // Require an exact title segment on official pages; don't credit a loose keyword hit.
+ if(!exact&&verified)return null;
+ if(!verified&&!/phim|drama|television|tv series|series|episodes?|tập|season|film|movie/i.test(evidence))return null;
+ // Explicit country labels win; don't treat a Vietnamese UI or subtitles as production country.
+ const labelled=evidence.match(/(?:quốc gia|nước sản xuất|country of origin|country)\s*:\s*([^.;|]{1,50})/i)?.[1]||"";
+ const cs=COUNTRIES.filter(x=>x[1].test(labelled||evidence)&&!(x[0]==="Việt Nam"&&!labelled&&!/phim việt nam|phim việt\b|vietnamese (?:drama|series|film)/i.test(evidence))).map(x=>x[0]);
  const country=cs.length===1?cs[0]:"";
  if(countryHint&&country&&country!==countryHint)return null;
- const yr=unique([...titleText.matchAll(/\((19\d{2}|20\d{2})\)/g),...evidence.matchAll(/(?:năm (?:phát hành|sản xuất)|release(?: date| year)?|premiered|first episode date|ngày phát sóng)\s*[:–-]?\s*(?:[^.;]{0,24}?\b)?(19\d{2}|20\d{2})\b/gi)].map(m=>safeYear(m[1])));
+ const yr=unique([...titleText.matchAll(/\((19\d{2}|20\d{2})\)|(?:^|[|–—])\s*(19\d{2}|20\d{2})\s*(?:[|–—]|$)/g),...evidence.matchAll(/\b(19\d{2}|20\d{2})\s+(?:(?:south )?korean|chinese|japanese|thai|american|british|vietnamese)\s+(?:television|drama|series|film)/gi),...evidence.matchAll(/(?:năm(?: (?:phát hành|sản xuất))?|release(?: date| year)?|premiered|first episode date|ngày phát sóng)\s*[:–-]?\s*(?:[^.;]{0,24}?\b)?(19\d{2}|20\d{2})\b/gi)].map(m=>safeYear(m[1]||m[2])));
  const year=yr.length===1?yr[0]:0;
  if(yearHint&&year&&year!==yearHint)return null;
- // Do not collapse multiple seasons/episode counts to a guess.
- const ep=unique([...evidence.matchAll(/(?:số tập|tổng số tập|episodes|number of episodes)\s*[:–-]\s*(\d{1,4})\b/gi),...evidence.matchAll(/\b(\d{1,4})\s*(?:tập|episodes?)\b/gi),...evidence.matchAll(/\b(\d{1,4})\s*episodes?\b/gi)].map(m=>episodes(m[1])));
- const platform=PROVIDERS.find(p=>new RegExp("(?:network|original network|phát hành trên|ra mắt trên|phát sóng trên|đài phát sóng|streaming platform)\\s*[:–-]?\\s*"+escapeRE(p),"i").test(evidence))||"";
- const domain=host(row.link);
+ const ranges=[...evidence.matchAll(/(?:tập|episodes?)\s*1\s*[-–—]\s*(\d{1,4})(?!\d)|(?:^|\s)(\d{1,4})\s*\/\s*(\d{1,4})\s*(?:tập|episodes?)/gi)].map(m=>episodes(m[1]||m[3]));
+ const counts=[...evidence.matchAll(/(?:tổng số tập|số tập(?: dự kiến)?|number of episodes|episodes)\s*[:–-]\s*(\d{1,4})\b|(?:^|\s)(\d{1,4})\s*(?:tập|episodes?)(?=\s|[.,;|)]|$)/gi)].map(m=>episodes(m[1]||m[2]));
+ const ep=unique(ranges.length?ranges:counts);
+ const platform=verified&&exact?verified.platform:PROVIDERS.find(p=>new RegExp("(?:network|original network|phát hành trên|ra mắt trên|phát sóng trên|đài phát sóng|streaming platform)\\s*[:–-]?\\s*"+escapeRE(p),"i").test(evidence))||"";
  if(!country&&!year&&!ep.length&&!platform)return null;
- return {name:title,alias:title,country,year,episodes:ep.length===1?ep[0]:0,platform,source:kind+(domain?": "+domain:""),url:""};
+ // Aliases are only extracted from structured title segments on exact-match pages.
+ const names=exact?unique([title,...aliases]):[title];
+ return {name:exact&&verified?aliases[0]||title:title,alias:names.find(a=>norm(a)!==q&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(a))||title,aliases:names,country,year,episodes:ep.length===1?ep[0]:0,platform,source:kind+(domain?": "+domain:""),url:verified&&exact?verified.url:"",verifiedVN:!!(verified&&exact&&["FPT Play","VieON","TV360","K+"].includes(verified.platform)),officialMatch:!!(verified&&exact),exactMatch:exact};
 }
 function collect(data,title,country,year,kind){
  const rows=(Array.isArray(data?.organic)?data.organic:[]).slice(0,12);
@@ -37,17 +57,25 @@ function collect(data,title,country,year,kind){
  return [...(kg?[{...kg,snippet:kg.description||"",link:kg.website||""}]:[]),...rows].map(r=>metadata(r,title,country,year,kind)).filter(Boolean);
 }
 function mergeEvidence(rows,title,country,year){
- const groups=new Map();
- // Only combine fields when a result identifies the title's country and year.
- for(const m of rows.filter(x=>x.country&&x.year)){
-  const key=m.country+"|"+m.year;
-  const existing=groups.get(key)||[];existing.push(m);groups.set(key,existing);
+ const names=m=>unique([m.name,m.alias,...(m.aliases||[])]).map(norm);
+ const compatible=(a,b)=>(!a.country||!b.country||a.country===b.country)&&(!a.year||!b.year||a.year===b.year)&&names(a).some(n=>names(b).includes(n));
+ const groups=[];
+ for(const m of rows.filter(x=>x.officialMatch||x.exactMatch&&x.country&&x.year).sort((a,b)=>Number(b.officialMatch)-Number(a.officialMatch))){
+  // Never mix distinct complete candidates, or attach an ambiguous partial record to several.
+  const matches=groups.filter(g=>g.every(x=>compatible(x,m)));
+  if(matches.length===1)matches[0].push(m);else if(matches.length===0)groups.push([m]);
  }
- return [...groups.values()].map(g=>{
-  const vals=k=>unique(g.map(x=>x[k]));
-  const ep=vals("episodes"),pl=vals("platform");
-  return {name:title,alias:title,country:g[0].country,year:g[0].year,episodes:ep.length===1?ep[0]:0,platform:pl.length===1?pl[0]:"",source:unique(g.map(x=>x.source)).slice(0,3).join(" + "),url:""};
- }).filter(m=>(!country||m.country===country)&&(!year||m.year===year)).slice(0,8);
+ for(const m of rows.filter(x=>!x.officialMatch&&!(x.exactMatch&&x.country&&x.year))){
+  const matches=groups.filter(g=>g.every(x=>compatible(x,m)));
+  if(matches.length===1&&m.exactMatch)matches[0].push(m);
+ }
+ return groups.map(g=>{
+  const vals=k=>unique(g.map(x=>x[k])), known=g.find(x=>x.officialMatch)||g[0], officialRows=g.filter(x=>x.officialMatch);
+  const ep=unique((officialRows.some(x=>x.episodes)?officialRows:g).map(x=>x.episodes));
+  const pl=unique((officialRows.length?officialRows:g).map(x=>x.platform));
+  const alias=unique(g.flatMap(x=>x.aliases||[]));
+  return {...known,alias:alias.find(x=>norm(x)!==norm(title)&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||known.alias,aliases:alias,country:vals("country").length===1?vals("country")[0]:"",year:vals("year").length===1?vals("year")[0]:0,episodes:ep.length===1?ep[0]:0,platform:pl.join(", "),source:unique(g.map(x=>x.source)).slice(0,4).join(" + "),url:(g.find(x=>x.verifiedVN&&x.url)||known).url,verifiedVN:g.some(x=>x.verifiedVN)};
+ }).filter(m=>(!country||!m.country||m.country===country)&&(!year||!m.year||m.year===year)).slice(0,8);
 }
 async function googleSearch(q,env,signal){
  const res=await fetch("https://google.serper.dev/search",{method:"POST",headers:{"X-API-KEY":env.SERPER_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({q,gl:"vn",hl:"vi",num:10}),signal});
@@ -73,17 +101,34 @@ export default {
   let body;try{const raw=await request.text();if(raw.length>1024)return reply({error:"Too large"},413);body=JSON.parse(raw);if(!body||typeof body!=="object")return reply({error:"Bad request"},400)}catch{return reply({error:"Bad request"},400)}
   const title=String(body.title||"").trim(),country=COUNTRIES.some(c=>c[0]===body.country)?body.country:"",year=safeYear(body.year);
   if(title.length<3||title.length>180||/[\x00-\x1f\x7f]/.test(title))return reply({error:"Invalid title"},400);
-  const english=COUNTRIES.find(x=>x[0]===country)?.[2]||"";
-  const q='"'+title.replace(/"/g,"")+'" '+english+" "+(year||"")+" (film OR TV series OR drama) episodes release year";
-  const mot='"'+title.replace(/"/g,"")+'" '+country+" "+(year||"")+" Motchill thông tin phim số tập";
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+  const bare=title.replace(/"/g,""),q=bare+" "+country+" "+(year||"");
+  const domains=SITES.map(x=>x[1]);
+  const group=(ds)=>"("+ds.map(d=>"site:"+d).join(" OR ")+") "+bare;
+  const searches=[["Google",q+" phim thông tin số tập"],["FPT Play (Google)","site:fptplay.vn "+bare],["Netflix (Google)","site:netflix.com "+bare],["VieON (Google)","site:vieon.vn "+bare],["Nền tảng châu Á (Google)",group(domains.slice(3,5).concat("viki.com"))],["Nền tảng khác (Google)",group(domains.slice(5,9).concat("youtube.com"))],["Motchill (Google)",q+" Motchill thông tin phim số tập"]];
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
   try{
-   const [a,b]=await Promise.allSettled([googleSearch(q,env,ctrl.signal),googleSearch(mot,env,ctrl.signal)]);
-   if(a.status!=="fulfilled"&&b.status!=="fulfilled")return reply({error:"Search unavailable"},502);
-   const google=a.status==="fulfilled"?collect(a.value,title,country,year,"Google"):[];
-   const motchill=b.status==="fulfilled"?collect(b.value,title,country,year,"Motchill (Google)"):[];
-   const candidates=mergeEvidence([...google,...motchill],title,country,year);
-   const status=(a.status==="fulfilled"?"Đã tìm Google.":"Google không truy cập được.")+" "+(b.status==="fulfilled"?(motchill.length?"Có thông tin đối chiếu từ Motchill.":"Chưa có dữ liệu Motchill đủ rõ."):"Tra cứu Motchill không truy cập được.");
+   // Bounded concurrency avoids exceeding the Worker's simultaneous connection limit.
+   const settled=[];
+   for(let i=0;i<searches.length;i+=4)settled.push(...await Promise.allSettled(searches.slice(i,i+4).map(x=>googleSearch(x[1],env,ctrl.signal))));
+   const ok=settled.filter(x=>x.status==="fulfilled").length;
+   if(!ok)return reply({error:"Search unavailable"},502);
+   const rows=settled.flatMap((r,i)=>r.status==="fulfilled"?collect(r.value,title,country,year,searches[i][0]):[]);
+   const first=mergeEvidence(rows,title,country,year);
+   let more=0;
+   // When an exact official title is found but details are missing, resolve its alternate name.
+   // Do not spend extra credits if the title is ambiguous or the information is complete.
+   const trusted=first.filter(x=>x.officialMatch);
+   if(trusted.length===1&&(!trusted[0].country||!trusted[0].year||!trusted[0].episodes)){
+    const aliases=unique([trusted[0].alias,...trusted[0].aliases]).filter(x=>norm(x)!==norm(title)&&x.length<140);
+    const alias=aliases.find(x=>/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||aliases[0];
+    if(alias&&!ctrl.signal.aborted){
+     const a=alias.replace(/"/g,""),queries=[['Google (tên khác)','"'+a+'" phim drama số tập episodes năm phát hành'],['Nguồn chính thức (tên khác)','(site:fptplay.vn OR site:vieon.vn OR site:netflix.com OR site:iq.com OR site:wetv.vip) '+a]];
+     const extra=await Promise.allSettled(queries.map(x=>googleSearch(x[1],env,ctrl.signal)));
+     extra.forEach((r,i)=>{if(r.status==="fulfilled"){more++;rows.push(...collect(r.value,alias,country,year,queries[i][0]))}});
+    }
+   }
+   const candidates=mergeEvidence(rows,title,country,year);
+   const status="Đã tìm Google và các nền tảng ("+ok+"/"+searches.length+" nhóm truy vấn thành công). "+(more?"Đã đối chiếu tên khác. ":"")+(rows.some(x=>x.source.startsWith("Motchill"))?"Có thông tin đối chiếu từ Motchill.":"Chưa có dữ liệu Motchill đủ rõ.");
    return reply({candidates,status});
   }finally{clearTimeout(timer)}
  }
