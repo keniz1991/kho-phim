@@ -1,7 +1,7 @@
 # Kho Phim — tìm thông tin phim trên Google và đối chiếu Motchill
 
 ## Trạng thái
-- Frontend Kho Phim 2.5 đã chuẩn bị luồng một nút. Endpoint mặc định rỗng đến khi Worker được triển khai; trong lúc đó Wikipedia, Wikidata, TVmaze, JustWatch và bản đối chiếu Family Matters (mùa 1) vẫn hoạt động.
+- Frontend Kho Phim 2.6 dùng Worker HTTPS https://kho-phim-lookup.keniz1991.workers.dev/. Worker đã triển khai 21/12/2026; hai Secret và rate limiter cấu hình trong dashboard Cloudflare. Trình duyệt cần nhập mã truy cập Worker một lần. Wikipedia, Wikidata, TVmaze, JustWatch và bản đối chiếu Family Matters (mùa 1) vẫn hoạt động.
 - Worker dùng Serper cho hai truy vấn Google: tổng quát và tên phim + Motchill; chỉ trả thông tin nguồn công khai đủ căn cứ, không tải video và không trả link phát phim chưa xác minh. Kết quả Motchill phụ thuộc chỉ mục Google, không phải API Motchill trực tiếp.
 - Chỉ giữ các trường có đủ căn cứ (tên/quốc gia/năm/số tập/nền tảng), không đoán nếu mâu thuẫn. Các nguồn phát hành ngoại quốc không phải xác nhận xem tại Việt Nam. JustWatch Việt Nam được dùng riêng.
 - Một lần bấm nút tra cứu sau kích hoạt tốn tối đa 2 lượt Serper. Tự tra cứu khi nhập tên chỉ dùng nguồn cũ để tiết kiệm hạn mức. Không kích hoạt thanh toán tự động; xem số dư trong tài khoản Serper.
@@ -15,4 +15,4 @@
 5. Kiểm tra Family Matters (Hàn Quốc, năm 2024): mùa 1 có 6 tập, phát hành gốc Coupang Play; nguồn xem ở Việt Nam chưa tự xác minh. Kiểm tra phim khác không nằm trong bản đối chiếu tĩnh để bảo đảm API thật hoạt động; kiểm tra lỗi API, mã sai, và ảnh đã xóa vẫn trống.
 
 ## Kiểm thử
-Kiểm tra cú pháp JS và bộ kiểm thử mô phỏng frontend/backend địa phương trước khi triển khai. Chưa được phép công bố tích hợp Google/Motchill chạy thật khi API chưa cấp khóa, Worker chưa chạy, và request live chưa được xác minh. 
+Kiểm tra cú pháp JS và bộ kiểm thử mô phỏng frontend/backend địa phương trước khi triển khai. Cần kiểm tra request live và kết quả thực tế; không ghi khóa API hay mã truy cập vào GitHub. 
