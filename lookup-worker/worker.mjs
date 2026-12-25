@@ -46,7 +46,7 @@ function metadata(row,title,countryHint,yearHint,kind){
  const counts=[...evidence.matchAll(/(?:tổng số tập|số tập(?: dự kiến)?|number of episodes|episodes)\s*[:–-]\s*(\d{1,4})\b|(?:^|\s)(\d{1,4})\s*(?:tập|episodes?)(?=\s|[.,;|)]|$)/gi)].map(m=>episodes(m[1]||m[2]));
  const ep=unique(ranges.length?ranges:counts);if(!ep.length&&/(?:phim lẻ|phim điện ảnh|feature film|live.action film)/i.test(evidence))ep.push(1);
  const platform=verified&&exact?verified.platform:PROVIDERS.find(p=>new RegExp("(?:network|original network|phát hành trên|ra mắt trên|phát sóng trên|đài phát sóng|streaming platform)\\s*[:–-]?\\s*"+escapeRE(p),"i").test(evidence))||"";
- if(!country&&!year&&!ep.length&&!platform)return null;
+ if(!country&&!year&&!ep.length&&!platform&&!(exact&&aliases.length>1))return null;
  // Aliases are only extracted from structured title segments on exact-match pages.
  const names=exact?unique([...aliases,title]):[title];
  return {name:exact&&verified?aliases[0]||title:title,alias:names.find(a=>norm(a)!==q&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(a))||title,aliases:names,country,year,episodes:ep.length===1?ep[0]:0,platform,source:kind+(domain?": "+domain:""),url:verified&&exact?verified.url:"",verifiedVN:!!(verified&&exact&&verified.vn),officialMatch:!!(verified&&exact),exactMatch:exact};
@@ -87,7 +87,7 @@ async function netflixMetadata(candidate, title, signal){
   // Read bounded HTML, the public title page only.
   const reader=res.body?.getReader();if(!reader)return null;
   const decoder=new TextDecoder();let html="",total=0;
-  try{while(total<1000000){const {value,done}=await reader.read();if(done)break;total+=value.length;html+=decoder.decode(value,{stream:true});if(html.includes("</head>"))break}}finally{await reader.cancel().catch(()=>{})}
+  try{while(total<1000000){const {value,done}=await reader.read();if(done)break;total+=value.length;html+=decoder.decode(value,{stream:true});if(html.includes("</body>"))break}}finally{await reader.cancel().catch(()=>{})}
   const list=[];
   for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{const obj=JSON.parse(m[1]);list.push(...(Array.isArray(obj)?obj:[obj]),...(Array.isArray(obj["@graph"])?obj["@graph"]:[]))}catch{}}
   const item=list.find(v=>v&&["Movie","TVSeries","TVSeason"].includes(v["@type"])&&[v.name,...(Array.isArray(v.alternateName)?v.alternateName:[v.alternateName])].some(n=>norm(n)===norm(title)||candidate.aliases.some(a=>norm(n)===norm(a))));
@@ -100,8 +100,8 @@ async function netflixMetadata(candidate, title, signal){
  }catch{return null}
 }
 
-async function googleSearch(q,env,signal){
- const res=await fetch("https://google.serper.dev/search",{method:"POST",headers:{"X-API-KEY":env.SERPER_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({q,gl:"vn",hl:"vi",num:10}),signal});
+async function googleSearch(q,env,signal,gl="vn",hl="vi"){
+ const res=await fetch("https://google.serper.dev/search",{method:"POST",headers:{"X-API-KEY":env.SERPER_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({q,gl,hl,num:10}),signal});
  if(!res.ok)throw Error("search unavailable");
  return res.json();
 }
@@ -134,7 +134,7 @@ export default {
   try{
    // Bounded concurrency avoids exceeding the Worker's simultaneous connection limit.
    const settled=[];
-   for(let i=0;i<searches.length;i+=4)settled.push(...await Promise.allSettled(searches.slice(i,i+4).map(x=>googleSearch(x[1],env,ctrl.signal))));
+   for(let i=0;i<searches.length;i+=5)settled.push(...await Promise.allSettled(searches.slice(i,i+5).map(x=>googleSearch(x[1],env,ctrl.signal))));
    const ok=settled.filter(x=>x.status==="fulfilled").length;
    if(!ok)return reply({error:"Search unavailable"},502);
    const rows=settled.flatMap((r,i)=>r.status==="fulfilled"?collect(r.value,title,country,year,searches[i][0]):[]);
@@ -146,12 +146,20 @@ export default {
    // Do not spend extra credits if the title is ambiguous or the information is complete.
    const trusted=first.filter(x=>x.officialMatch);
    if(trusted.length===1&&(!trusted[0].country||!trusted[0].year||!trusted[0].episodes)){
-    const aliases=unique([trusted[0].alias,...trusted[0].aliases]).filter(x=>norm(x)!==norm(title)&&x.length<140);
-    const alias=aliases.find(x=>/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||aliases[0]||(trusted[0].name!==title?trusted[0].name:"");
-    if(alias&&!ctrl.signal.aborted){
-     const a=alias.replace(/"/g,""),queries=[['Google (tên khác)','"'+a+'" phim drama số tập episodes năm phát hành'],['Nguồn chính thức (tên khác)','(site:fptplay.vn OR site:vieon.vn OR site:netflix.com OR site:iq.com OR site:wetv.vip) '+a]];
-     const extra=await Promise.allSettled(queries.map(x=>googleSearch(x[1],env,ctrl.signal)));
-     extra.forEach((r,i)=>{if(r.status==="fulfilled"){more++;rows.push(...collect(r.value,alias,country,year,queries[i][0]))}});
+    const known=trusted[0],aliases=unique([known.alias,...known.aliases]).filter(x=>norm(x)!==norm(title)&&x.length<140);
+    const alias=aliases.find(x=>/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||aliases[0]||(known.name!==title?known.name:"");
+    const netflixId=known.url?.match(/^https:\/\/www\.netflix\.com\/(?:vn\/)?title\/(\d+)$/)?.[1];
+    if((alias||netflixId)&&!ctrl.signal.aborted){
+     const a=(alias||known.name).replace(/"/g,""),queries=[['Google (tên khác)','"'+a+'" phim'],['Nguồn chính thức (tên khác)',netflixId?"site:netflix.com/title/"+netflixId:"(site:fptplay.vn OR site:vieon.vn OR site:netflix.com OR site:iq.com OR site:wetv.vip) "+a]];
+     const extra=await Promise.allSettled(queries.map((x,i)=>googleSearch(x[1],env,ctrl.signal,netflixId&&i===1?"us":"vn",netflixId&&i===1?"en":"vi")));
+     extra.forEach((r,i)=>{if(r.status!=="fulfilled")return;more++;rows.push(...collect(r.value,alias||known.name,country,year,queries[i][0]));
+      // A Netflix title ID is stable across languages. Use only an exact ID match, not a fuzzy title.
+      if(netflixId&&i===1)for(const row of (r.value?.organic||[]).slice(0,12)){
+       const of=official(row.link);if(!of||of.platform!=="Netflix"||of.url.split("/").pop()!==netflixId)continue;
+       const names=titleAliases(row.title).filter(v=>!/official site|netflix official|trang web netflix/i.test(v));if(!names.length)continue;
+       const m=metadata(row,names[0],country,year,"Netflix (cùng mã phim)");if(m)rows.push({...m,name:known.name,alias:names[0],aliases:unique([...known.aliases,...names,title]),url:known.url,verifiedVN:known.verifiedVN});
+      }
+     });
     }
    }
    const candidates=mergeEvidence(rows,title,country,year);
