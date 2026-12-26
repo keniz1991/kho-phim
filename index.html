@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111318;color:#f5f5f5;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:760px;margin:auto;padding:24px 15px 90px}h1{font-size:30px;margin:0 0 6px}.sub{color:#aaa;font-size:13px}header{margin-bottom:22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:20px}.stat{background:#20232b;border-radius:14px;padding:13px}.stat b{display:block;font-size:27px}.stat span{font-size:12px;color:#b5b8c2}.panel,.film{border:1px solid #373b47;border-radius:15px;padding:15px;margin-bottom:12px;background:#191c23}summary{font-weight:700;cursor:pointer;padding:6px 0}label{display:block;font-size:13px;color:#c9cbd1;margin:10px 0 3px}input,select,textarea{width:100%;padding:12px;background:#252933;color:#fff;border:1px solid #454b57;border-radius:10px;font:16px inherit;font-size:16px}textarea{min-height:64px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:11px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}button,.linkbtn{appearance:none;border:1px solid #4a505d;border-radius:10px;padding:10px 13px;min-height:43px;background:#292e39;color:#fff;font:inherit;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}button.primary{background:#d62742;border-color:#d62742;font-weight:700}button:disabled{opacity:.4}.headrow{display:flex;justify-content:space-between;gap:8px;align-items:start}.title{font-size:18px;font-weight:700}.muted{color:#aaa;font-size:13px;margin-top:5px}.pill{border-radius:30px;font-size:11px;padding:6px 8px;background:#343844;white-space:nowrap}.progress{height:7px;border-radius:8px;background:#353945;overflow:hidden;margin:10px 0 3px}.progress>div{height:100%;background:#44b689;border-radius:8px}.filters{display:flex;gap:7px;overflow-x:auto;margin:12px 0 15px;padding-bottom:3px}.filters button{white-space:nowrap}.filters .chosen{background:#d62742;border-color:#d62742}.empty{text-align:center;color:#aaa;padding:32px 6px}.small{font-size:12px;color:#aeb0b9;margin:8px 0;line-height:1.5}.note{color:#c2c4ce;font-size:13px;margin-top:9px;overflow-wrap:anywhere}a{color:#c0d8ff}#msg{color:#ffd1d6;font-size:13px;margin-top:8px}#json{min-height:110px}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #f38fa0;outline-offset:2px}
 body{background:#f5f7fb;color:#172334}.stat,.panel,.film{background:white;border-color:#dce3ec}.stat span,.sub,.muted,.small,.note,label{color:#526174}input,select,textarea{background:#f8fafc;color:#172334;border-color:#d3dce8}button,.linkbtn{background:#edf2f8;color:#24364c;border-color:#d3dce8}button.primary,.filters .chosen{color:white;background:#2563eb;border-color:#2563eb}.progress{background:#e0e7ef}#msg{color:#a21b32}.film{padding:7px 10px;margin-bottom:5px}.title{font-size:15px;display:block}.movieTitle{flex:1;min-width:0;display:block;text-align:left;background:none;border:0;padding:5px;overflow-wrap:anywhere}.statusSelect{width:auto;max-width:115px;font-size:12px;padding:8px;border-radius:20px}.film .headrow{align-items:center}.detailbody{padding:8px 5px}.compactmeta{display:block;font-size:12px;color:#526174;margin-top:3px}a{color:#2459a8}.stars{display:flex;gap:2px;padding:0 5px 4px}.stars button{background:none;border:0;color:#aab2bf;font-size:25px;padding:0;width:36px;min-height:36px}.stars button.gold{color:#e6a500}.film .headrow{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:5px;align-items:start}.poster{width:42px;height:60px;object-fit:cover;border-radius:6px;background:#e2e8f0;display:grid;place-items:center}.poster img{width:100%;height:100%;object-fit:contain;border-radius:6px}.film .movieTitle{width:100%;min-height:0;padding:2px 0}.stars{gap:2px;padding:2px 5px 0;justify-content:flex-start}.stars button{font-size:19px;width:27px;min-height:30px}.rightcol{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.posterPreview{max-height:140px;max-width:140px;object-fit:contain;border-radius:6px}main{padding-top:calc(24px + env(safe-area-inset-top, 0px));padding-bottom:calc(90px + env(safe-area-inset-bottom, 0px))}@media (display-mode:standalone){main{padding-top:calc(24px + max(44px, env(safe-area-inset-top, 0px)))}}.posterTools{margin:7px 0 0}.posterTools button{min-height:38px}.posterTools #clearPoster{color:#a21b32}.posterTools #retryPoster{color:#2459a8}[hidden]{display:none!important}</style><link rel="manifest" href="./manifest.webmanifest?v=4"><link rel="apple-touch-icon" sizes="180x180" href="/kho-phim/apple-touch-icon.png?v=5"><link rel="icon" href="./icon.svg"></head><body><main>
-<header><h1>🎬 Kho Phim</h1><div class="sub">Danh sách phim riêng của tôi · phiên bản <span id="appVersion">3.1</span> <button type="button" id="refreshApp" style="min-height:30px;padding:3px 8px">🔄 Cập nhật app</button><button type="button" id="refreshSources">🔎 Cập nhật nguồn phim</button><span id="sourceStatus" role="status"></span><span id="updateStatus" role="status"></span></div></header>
+<header><h1>🎬 Kho Phim</h1><div class="sub">Danh sách phim riêng của tôi · phiên bản <span id="appVersion">3.2</span> <button type="button" id="refreshApp" style="min-height:30px;padding:3px 8px">🔄 Cập nhật app</button><button type="button" id="refreshSources">🔎 Cập nhật nguồn phim</button><button type="button" id="refreshSeasons">📚 Cập nhật số phần</button><span id="sourceStatus" role="status"></span><span id="seasonBatchStatus" role="status"></span><span id="updateStatus" role="status"></span></div></header>
 <section class="stats"><div class="stat"><b id="nAll">19</b><span>Tổng phim</span></div><div class="stat"><b id="nWatching">0</b><span>Đang xem</span></div><div class="stat"><b id="nDone">0</b><span>Đã xem xong</span></div></section>
 <details class="panel" id="editor"><summary id="editorTitle">＋ Thêm phim</summary>
 <form id="form"><label for="name">Tên phim</label><input id="name" required maxlength="180" placeholder="Nhập tên phim">
@@ -13,7 +13,8 @@ body{background:#f5f7fb;color:#172334}.stat,.panel,.film{background:white;border
 
 <p id="lookupStatus" class="small" role="status">Tự tìm khi nhập tên; bấm Tra cứu để tìm Google, Netflix, FPT Play và các nguồn khác.</p><div id="lookupChoices"></div><label for="poster">Ảnh đại diện (poster) — không bắt buộc</label><img id="posterPreview" referrerpolicy="no-referrer" class="posterPreview" hidden alt="Poster phim"><input id="poster" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Link ảnh (có thể để trống)">
 <div class="actions posterTools"><button type="button" id="clearPoster">✕ Xóa ảnh / Để trống</button><button type="button" id="retryPoster">🔎 Tìm lại ảnh</button></div><p class="small" id="posterStatus" role="status"></p><div class="row"><div><label for="country">Quốc gia</label><select id="country"><option selected>Chưa rõ</option><option>Hàn Quốc</option><option>Trung Quốc</option><option>Việt Nam</option><option>Nhật Bản</option><option>Thái Lan</option><option>Mỹ</option><option>Anh</option><option>Khác</option></select></div><div><label for="platform">Nguồn xem</label><input id="platform" placeholder="Netflix, VieON..." maxlength="80"></div></div>
-<div class="row"><div><label for="episodes">Tổng số tập (0 nếu chưa rõ)</label><input id="episodes" type="number" min="0" max="100000" value="0" required></div><div><label for="watched">Đã xem tới tập</label><input id="watched" type="number" min="0" max="100000" value="0" required></div></div>
+<div class="row"><div><label for="seasons">Tổng số phần (0 nếu chưa rõ)</label><input id="seasons" type="number" min="0" max="100" value="0" required></div><div><label for="currentSeason">Đang xem phần</label><select id="currentSeason"><option value="1">Phần 1</option></select></div></div>
+<div class="row"><div><label for="episodes">Số tập của phần đang chọn (0 nếu chưa rõ)</label><input id="episodes" type="number" min="0" max="100000" value="0" required></div><div><label for="watched">Đã xem tới tập</label><input id="watched" type="number" min="0" max="100000" value="0" required></div></div><p id="seasonStatus" class="small" role="status"></p>
 <label for="year">Năm phát hành (để trống nếu chưa rõ)</label><input id="year" type="number" min="1888" max="2100" placeholder="VD: 2025"><label for="url">Link xem phim</label><input id="url" type="url" placeholder="https://...">
 <label for="note">Ghi chú</label><textarea id="note" maxlength="1000"></textarea><div id="msg" role="status"></div>
 <div class="actions"><button class="primary" type="submit">💾 Lưu phim</button><button id="cancel" type="button">Hủy</button></div></form></details>
@@ -51,17 +52,86 @@ var seed=[
 function el(id){return document.getElementById(id)}
 function safeText(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function safeLink(s){try{var u=new URL(s);return /^https?:$/.test(u.protocol)?u.href:""}catch(e){return ""}}
+
+// Backward compatible storage: episodes/watched remain the active season's values.
+function intRange(v,min,max,fallback=0){var n=Number(v);return Number.isInteger(n)&&n>=min&&n<=max?n:fallback}
+function seasonCount(v){return intRange(v,1,100,0)}
+function normalizedParts(m){
+ var out=Object.create(null);
+ for(var p of Array.isArray(m.seasonProgress)?m.seasonProgress:[]){var n=seasonCount(p?.season);if(!n)continue;var episodes=intRange(p.episodes,0,100000,0),watched=intRange(p.watched,0,100000,0);if(episodes&&watched>episodes)episodes=0;out[n]={season:n,episodes,watched}}
+ var n=seasonCount(m.currentSeason)||1;
+ var episodes=intRange(m.episodes,0,100000,0),watched=intRange(m.watched,0,100000,0);
+ if(episodes&&watched>episodes)episodes=0;
+ out[n]={season:n,episodes,watched};
+ return Object.values(out).sort((a,b)=>a.season-b.season)
+}
+function normalizeSeason(m){
+ m.currentSeason=seasonCount(m.currentSeason)||1;
+ m.seasonProgress=normalizedParts(m);var max=Math.max(m.currentSeason,...m.seasonProgress.map(p=>p.season));
+ m.seasons=seasonCount(m.seasons);if(m.seasons&&m.seasons<max)m.seasons=max;
+ return m
+}
+function getPart(m,n){return (m.seasonProgress||[]).find(p=>p.season===n)||{season:n,episodes:0,watched:0}}
+function storeActive(m){normalizeSeason(m)}
+function selectPart(m,n){
+ n=seasonCount(n)||1;if(m.seasons&&n>m.seasons)return false;
+ storeActive(m);var p=getPart(m,n);m.currentSeason=n;m.episodes=p.episodes;m.watched=p.watched;storeActive(m);return true
+}
+function progressLabel(m){return (m.seasons>1||m.currentSeason>1?"P"+m.currentSeason+(m.seasons?"/"+m.seasons:"")+" · ":"")+m.watched+"/"+(m.episodes||"?")+" tập"}
+function hasProgress(m){return (m.seasonProgress||[]).some(p=>p.watched>0)||m.watched>0}
+function allPartsDone(m){if(!m.seasons)return m.currentSeason===1&&m.episodes>0&&m.watched>=m.episodes;for(var n=1;n<=m.seasons;n++){var p=n===m.currentSeason?m:getPart(m,n);if(!p.episodes||p.watched<p.episodes)return false}return true}
+function setProgress(m,n){m.watched=intRange(n,0,m.episodes||100000,m.watched);storeActive(m);delete m.manualState;touch(m)}
+function totalParts(m){return m.seasons||Math.max(1,m.currentSeason,...(m.seasonProgress||[]).map(x=>x.season))}
+function partOptions(total,selected){var out="";for(var n=1;n<=Math.min(100,total);n++)out+='<option value="'+n+'" '+(n===selected?'selected':'')+'>Phần '+n+'</option>';return out}
+function episodeControl(m){
+ var attr=' data-episode="'+safeText(m.id)+'" aria-label="Đã xem tới tập"';
+ if(m.episodes>0&&m.episodes<=200){var opts="";for(var n=0;n<=m.episodes;n++)opts+='<option value="'+n+'" '+(n===m.watched?'selected':'')+'>'+(n?"Tập "+n:"Chưa xem")+'</option>';return '<select'+attr+'>'+opts+'</select>'}
+ return '<input type="number" inputmode="numeric" min="0" max="'+(m.episodes||100000)+'" value="'+m.watched+'"'+attr+'>'
+}
+function seasonControls(m){return '<div class="row"><div><label>Đang xem phần</label><select aria-label="Đang xem phần" data-season="'+safeText(m.id)+'">'+partOptions(totalParts(m),m.currentSeason)+'</select></div><div><label>Đã xem tới tập</label>'+episodeControl(m)+'</div></div>'}
+var draftParts=[],draftSeason=1,draftCount=0,draftRevision=0,draftManualTotals=false;
+function rememberDraft(){
+ var ep=intRange(el("episodes").value,0,100000,0),watched=intRange(el("watched").value,0,100000,0);
+ var entry={season:draftSeason,episodes:ep,watched};draftParts=draftParts.filter(p=>p.season!==draftSeason);draftParts.push(entry)
+}
+function draftLimit(){return draftCount||Math.max(1,draftSeason,...draftParts.map(p=>p.season))}
+function paintDraftOptions(){el("currentSeason").innerHTML=partOptions(draftLimit(),draftSeason);el("currentSeason").value=String(draftSeason);el("seasons").value=String(draftCount)}
+function showDraftPart(n){draftSeason=n;var p=draftParts.find(p=>p.season===n)||{episodes:0,watched:0};el("episodes").value=String(p.episodes);el("watched").value=String(p.watched);paintDraftOptions()}
+function setDraft(m){draftParts=(m?.seasonProgress||[]).map(p=>({...p}));draftCount=seasonCount(m?.seasons);draftSeason=seasonCount(m?.currentSeason)||1;draftRevision++;draftManualTotals=!!m;showDraftPart(draftSeason);el("seasonStatus").textContent=draftCount?"":"Chưa rõ số phần. Có thể nhập thủ công."}
+el("seasons").addEventListener("change",()=>{rememberDraft();var n=intRange(el("seasons").value,0,100,0),max=Math.max(draftSeason,...draftParts.filter(p=>p.watched||p.episodes).map(p=>p.season));if(n&&n<max){el("seasons").value=String(draftCount);el("seasonStatus").textContent="Không thể giảm số phần khi còn dữ liệu phần "+max+".";return}draftCount=n;draftRevision++;paintDraftOptions();el("seasonStatus").textContent=""});
+el("currentSeason").addEventListener("change",()=>{var n=seasonCount(el("currentSeason").value);if(!n)return;rememberDraft();draftRevision++;showDraftPart(n)});
+el("episodes").addEventListener("input",()=>{draftRevision++;draftManualTotals=true;rememberDraft()});el("watched").addEventListener("input",()=>{draftRevision++;rememberDraft()});
+function addSeasonMetadata(target,metadata,keepKnown=true){
+ var n=seasonCount(metadata?.seasons);if(!n)return false;
+ normalizeSeason(target);var max=Math.max(target.currentSeason,...target.seasonProgress.map(p=>p.season));
+ if(n<max||(target.seasons&&target.seasons!==n&&keepKnown))return false;
+ var changed=target.seasons!==n;target.seasons=n;
+ for(var row of Array.isArray(metadata?.seasonEpisodes)?metadata.seasonEpisodes:[]){var p=seasonCount(row?.season),ep=intRange(row?.episodes,1,100000,0);if(!p||p>n||!ep)continue;
+  var old=getPart(target,p);if(old.episodes||old.watched>ep)continue;
+  if(p===target.currentSeason)target.episodes=ep;
+  target.seasonProgress=target.seasonProgress.filter(x=>x.season!==p);target.seasonProgress.push({...old,episodes:ep});changed=true
+ }
+ normalizeSeason(target);return changed
+}
+function fillDraftSeasons(m,force=false){
+ var n=seasonCount(m.seasons);if(!n)return;
+ if(!editing&&!draftManualTotals&&draftCount<=1&&n>1&&draftSeason===1&&!Number(el("watched").value))el("episodes").value="0";
+ rememberDraft();var data={seasons:draftCount,currentSeason:draftSeason,episodes:Number(el("episodes").value),watched:Number(el("watched").value),seasonProgress:draftParts};
+ var changed=addSeasonMetadata(data,m,!force);
+ if(changed){draftCount=data.seasons;draftParts=data.seasonProgress;showDraftPart(data.currentSeason)}
+ el("seasonStatus").textContent=draftCount?"Đã biết "+draftCount+" phần. Chọn từng phần để nhập số tập.":"Chưa xác minh số phần."
+}
 function valid(m){return m&&typeof m.name==="string"&&m.name.trim().length>0&&Number.isInteger(m.episodes)&&m.episodes>=0&&m.episodes<=100000&&Number.isInteger(m.watched)&&m.watched>=0&&(m.episodes===0||m.watched<=m.episodes)}
 function load(){try{var j=localStorage.getItem(KEY);if(j!==null){var d=JSON.parse(j);if(Array.isArray(d)&&d.length<=3000&&d.every(valid))return d}}catch(e){}return seed.map(m=>({...m}))}
 var films=load(),editing=null,filter="all";
 function rating(v){var n=Number(v);return Number.isInteger(n)&&n>=1&&n<=5?n:0}
 function touch(m){m.updatedAt=Date.now()}
 function yearValue(v){var n=Number(v);return Number.isInteger(n)&&n>=1888&&n<=2100?n:0}
-films.forEach((m,i)=>{if(!Number.isFinite(m.addedAt)){var match=/^m-(\d+)-/.exec(m.id||"");m.addedAt=match?Number(match[1]):films.length-i}m.year=yearValue(m.year);m.rating=rating(m.rating);if(!Number.isFinite(m.updatedAt))m.updatedAt=m.addedAt});
+films.forEach((m,i)=>{normalizeSeason(m);if(!Number.isFinite(m.addedAt)){var match=/^m-(\d+)-/.exec(m.id||"");m.addedAt=match?Number(match[1]):films.length-i}m.year=yearValue(m.year);m.rating=rating(m.rating);if(!Number.isFinite(m.updatedAt))m.updatedAt=m.addedAt});
 try{el("sort").value=localStorage.getItem(KEY+"-sort")||"addedDesc"}catch(e){}if(!el("sort").value)el("sort").value="addedDesc";
 el("sort").addEventListener("change",()=>{try{localStorage.setItem(KEY+"-sort",el("sort").value)}catch(e){}render()});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(films))}catch(e){el("backupStatus").textContent="Không lưu được dữ liệu trên trình duyệt. Hãy xuất bản sao JSON."}}
-function state(m){if(["new","watch","done"].includes(m.manualState))return m.manualState;return m.episodes>0&&m.watched>=m.episodes?"done":m.watched>0?"watch":"new"}
+function state(m){if(["new","watch","done"].includes(m.manualState))return m.manualState;return allPartsDone(m)?"done":hasProgress(m)?"watch":"new"}
 var opened=new Set();
 function render(){
 el("nAll").textContent=films.length;el("nWatching").textContent=films.filter(function(m){return state(m)==="watch"}).length;el("nDone").textContent=films.filter(function(m){return state(m)==="done"}).length;
@@ -70,25 +140,25 @@ var term=sourceNorm(el("search").value),found=films.filter(function(m){return (f
 var mode=el("sort").value;found.sort((a,b)=>{var name=()=>a.name.localeCompare(b.name,"vi",{numeric:true,sensitivity:"base"});if(mode==="starsDesc"||mode==="starsAsc"){var ar=rating(a.rating),br=rating(b.rating);if(!ar||!br)return ar?-1:br?1:name();return (mode==="starsDesc"?br-ar:ar-br)||name()}if(mode==="az")return name();if(mode==="za")return -name();if(mode==="yearAsc"||mode==="yearDesc"){var ay=yearValue(a.year),by=yearValue(b.year);if(!ay||!by)return ay? -1:by?1:name();return (mode==="yearAsc"?ay-by:by-ay)||name()}return (mode==="addedAsc"?a.addedAt-b.addedAt:b.addedAt-a.addedAt)||name()});
 if(!found.length){el("list").innerHTML='<div class="empty">Không có phim phù hợp.</div>';return}
 el("list").innerHTML=found.map(function(m){var percent=m.episodes?Math.round(m.watched/m.episodes*100):0;var label={done:"Đã xong",watch:"Đang xem",new:"Muốn xem"}[state(m)];
-return '<article class="film"><div class="headrow"><span class="poster">'+(safeLink(m.poster)?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+safeText(safeLink(m.poster))+'">':'🎬')+'</span><button class="movieTitle" data-toggle="'+safeText(m.id)+'"><span class="title">'+safeText(m.name)+(m.year?' ('+m.year+')':'')+'</span><span class="compactmeta">'+safeText(m.country)+' · '+safeText(m.platform||"Chưa rõ nguồn")+' · '+m.watched+'/'+(m.episodes||"?")+' tập ⌄</span></button><div class="rightcol"><select class="statusSelect" aria-label="Trạng thái phim" data-status="'+safeText(m.id)+'"><option value="new" '+(state(m)==='new'?'selected':'')+'>Muốn xem</option><option value="watch" '+(state(m)==='watch'?'selected':'')+'>Đang xem</option><option value="done" '+(state(m)==='done'?'selected':'')+'>Đã xem</option></select></div></div><div class="stars" role="group" aria-label="Đánh giá phim">'+[1,2,3,4,5].map(n=>'<button type="button" class="'+(n<=rating(m.rating)?'gold':'')+'" data-action="rate" data-id="'+safeText(m.id)+'" data-rating="'+n+'" aria-label="'+n+' sao" aria-pressed="'+(n===rating(m.rating))+'">★</button>').join("")+'</div><details data-film="'+safeText(m.id)+'" '+(opened.has(m.id)?'open':'')+'><summary hidden>Chi tiết</summary><div class="detailbody"><div class="muted">'+safeText(m.platform||"Chưa rõ")+'</div><div class="muted" style="margin-top:13px">Đã xem '+m.watched+' / '+(m.episodes||"?")+' tập'+(m.episodes?' · '+percent+'%':'')+'</div><div class="progress"><div style="width:'+percent+'%"></div></div>'+(m.note?'<div class="note">'+safeText(m.note)+'</div>':'')+'<div class="actions"><button data-action="minus" data-id="'+safeText(m.id)+'" '+(m.watched===0?'disabled':'')+'>− 1 tập</button><button data-action="plus" data-id="'+safeText(m.id)+'" '+(m.episodes===0||m.watched>=m.episodes?'disabled':'')+'>＋ 1 tập</button><button data-action="edit" data-id="'+safeText(m.id)+'">Sửa</button><button data-action="delete" data-id="'+safeText(m.id)+'">Xóa</button>'+(safeLink(m.url)?'<a class="linkbtn" target="_blank" rel="noopener noreferrer" href="'+safeText(safeLink(m.url))+'">▶ Xem phim</a>':'')+'<a class="linkbtn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+encodeURIComponent(m.name+" xem phim ở đâu Netflix FPT Play VieON Việt Nam")+'">🔎 Tìm nguồn</a></div></div></details></article>'
+return '<article class="film"><div class="headrow"><span class="poster">'+(safeLink(m.poster)?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+safeText(safeLink(m.poster))+'">':'🎬')+'</span><button class="movieTitle" data-toggle="'+safeText(m.id)+'"><span class="title">'+safeText(m.name)+(m.year?' ('+m.year+')':'')+'</span><span class="compactmeta">'+safeText(m.country)+' · '+safeText(m.platform||"Chưa rõ nguồn")+' · '+progressLabel(m)+' ⌄</span></button><div class="rightcol"><select class="statusSelect" aria-label="Trạng thái phim" data-status="'+safeText(m.id)+'"><option value="new" '+(state(m)==='new'?'selected':'')+'>Muốn xem</option><option value="watch" '+(state(m)==='watch'?'selected':'')+'>Đang xem</option><option value="done" '+(state(m)==='done'?'selected':'')+'>Đã xem</option></select></div></div><div class="stars" role="group" aria-label="Đánh giá phim">'+[1,2,3,4,5].map(n=>'<button type="button" class="'+(n<=rating(m.rating)?'gold':'')+'" data-action="rate" data-id="'+safeText(m.id)+'" data-rating="'+n+'" aria-label="'+n+' sao" aria-pressed="'+(n===rating(m.rating))+'">★</button>').join("")+'</div><details data-film="'+safeText(m.id)+'" '+(opened.has(m.id)?'open':'')+'><summary hidden>Chi tiết</summary><div class="detailbody"><div class="muted">'+safeText(m.platform||"Chưa rõ")+'</div><div class="muted" style="margin-top:13px">Đã xem '+progressLabel(m)+(m.episodes?' · '+percent+'% phần này':'')+'</div>'+seasonControls(m)+'<div class="progress"><div style="width:'+percent+'%"></div></div>'+(m.note?'<div class="note">'+safeText(m.note)+'</div>':'')+'<div class="actions"><button data-action="minus" data-id="'+safeText(m.id)+'" '+(m.watched===0?'disabled':'')+'>− 1 tập</button><button data-action="plus" data-id="'+safeText(m.id)+'" '+(m.episodes>0&&m.watched>=m.episodes?'disabled':'')+'>＋ 1 tập</button><button data-action="edit" data-id="'+safeText(m.id)+'">Sửa</button><button data-action="delete" data-id="'+safeText(m.id)+'">Xóa</button>'+(safeLink(m.url)?'<a class="linkbtn" target="_blank" rel="noopener noreferrer" href="'+safeText(safeLink(m.url))+'">▶ Xem phim</a>':'')+'<a class="linkbtn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+encodeURIComponent(m.name+" xem phim ở đâu Netflix FPT Play VieON Việt Nam")+'">🔎 Tìm nguồn</a></div></div></details></article>'
 }).join("");
 }
-function reset(){lookupCancel();editing=null;el("form").reset();posterSuppressed=false;posterRevision++;previewPoster();el("editorTitle").textContent="＋ Thêm phim";el("msg").textContent=""}
-el("form").addEventListener("submit",function(e){e.preventDefault();var m={id:editing||"m-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:el("name").value.trim(),country:el("country").value,platform:el("platform").value.trim()||"Chưa rõ",episodes:Number(el("episodes").value),watched:Number(el("watched").value),url:el("url").value.trim(),note:el("note").value.trim(),year:yearValue(el("year").value),addedAt:Date.now(),updatedAt:Date.now(),rating:0,poster:safeLink(el("poster").value.trim()),posterDisabled:!el("poster").value.trim()&&(posterSuppressed||!!(editing&&films.find(x=>x.id===editing)?.poster))};if(!valid(m)||m.name.length>180){el("msg").textContent="Hãy kiểm tra tên phim và số tập đã xem.";return}if(m.url&&!safeLink(m.url)){el("msg").textContent="Link xem phải bắt đầu bằng http:// hoặc https://";return}if(el("poster").value.trim()&&!m.poster){el("msg").textContent="Link ảnh phải bắt đầu bằng http:// hoặc https://, hoặc để trống.";return}if(editing)films=films.map(function(x){return x.id===editing?{...m,manualState:x.manualState,addedAt:x.addedAt,rating:rating(x.rating)}:x});else films.unshift(m);save();fillPosters();reset();el("editor").open=false;filter="all";render()});
+function reset(){lookupCancel();editing=null;el("form").reset();setDraft(null);posterSuppressed=false;posterRevision++;previewPoster();el("editorTitle").textContent="＋ Thêm phim";el("msg").textContent=""}
+el("form").addEventListener("submit",function(e){e.preventDefault();rememberDraft();var m={seasons:draftCount,currentSeason:draftSeason,seasonProgress:draftParts.map(p=>({...p})),id:editing||"m-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:el("name").value.trim(),country:el("country").value,platform:el("platform").value.trim()||"Chưa rõ",episodes:Number(el("episodes").value),watched:Number(el("watched").value),url:el("url").value.trim(),note:el("note").value.trim(),year:yearValue(el("year").value),addedAt:Date.now(),updatedAt:Date.now(),rating:0,poster:safeLink(el("poster").value.trim()),posterDisabled:!el("poster").value.trim()&&(posterSuppressed||!!(editing&&films.find(x=>x.id===editing)?.poster))};if(!valid(m)||m.name.length>180){el("msg").textContent="Hãy kiểm tra tên phim và số tập đã xem.";return}if(m.url&&!safeLink(m.url)){el("msg").textContent="Link xem phải bắt đầu bằng http:// hoặc https://";return}if(el("poster").value.trim()&&!m.poster){el("msg").textContent="Link ảnh phải bắt đầu bằng http:// hoặc https://, hoặc để trống.";return}normalizeSeason(m);if(editing)films=films.map(function(x){if(x.id!==editing)return x;var next={...m,addedAt:x.addedAt,rating:rating(x.rating)};if(x.seasons===m.seasons&&x.currentSeason===m.currentSeason&&JSON.stringify(x.seasonProgress)===JSON.stringify(m.seasonProgress))next.manualState=x.manualState;return next});else films.unshift(m);save();fillPosters();reset();el("editor").open=false;filter="all";render()});
 el("cancel").addEventListener("click",function(){reset();el("editor").open=false});
 el("search").addEventListener("input",render);
 el("filters").addEventListener("click",function(e){var b=e.target.closest("button[data-filter]");if(b){filter=b.dataset.filter;render()}});
-el("list").addEventListener("change",function(e){var s=e.target.closest("[data-status]");if(!s)return;var m=films.find(x=>x.id===s.dataset.status);if(!m)return;touch(m);m.manualState=s.value;if(s.value==="new")m.watched=0;if(s.value==="done"&&m.episodes)m.watched=m.episodes;save();render()});
+el("list").addEventListener("change",function(e){var part=e.target.closest("[data-season]"),ep=e.target.closest("[data-episode]");if(part||ep){var target=films.find(x=>x.id===(part?.dataset.season||ep?.dataset.episode));if(!target)return;if(part){if(!selectPart(target,Number(part.value)))return;touch(target)}else setProgress(target,Number(ep.value));save();render();return}var s=e.target.closest("[data-status]");if(!s)return;var m=films.find(x=>x.id===s.dataset.status);if(!m)return;touch(m);m.manualState=s.value;if(s.value==="new"){m.seasonProgress=m.seasonProgress.map(p=>({...p,watched:0}));m.watched=0;selectPart(m,1)}if(s.value==="done"){storeActive(m);m.seasonProgress=m.seasonProgress.map(p=>({...p,watched:p.episodes||p.watched}));if(m.episodes)m.watched=m.episodes;if(m.seasons)selectPart(m,m.seasons)}storeActive(m);save();render()});
 el("list").addEventListener("click",function(e){var t=e.target.closest("[data-toggle]");if(t){var id=t.dataset.toggle;if(opened.has(id))opened.delete(id);else opened.add(id);t.closest("article").querySelector("details").open=opened.has(id);return;}var b=e.target.closest("button[data-action]");if(!b)return;var m=films.find(function(x){return x.id===b.dataset.id});if(!m)return;
 if(b.dataset.action==="rate"){m.rating=Number(b.dataset.rating);touch(m);save();render();return}
-if(b.dataset.action==="plus"){touch(m);m.watched=Math.min(m.episodes,m.watched+1);delete m.manualState;}
-if(b.dataset.action==="minus"){touch(m);m.watched=Math.max(0,m.watched-1);delete m.manualState;}
-if(b.dataset.action==="edit"){lookupCancel();editing=m.id;posterRevision++;posterSuppressed=m.posterDisabled===true&&!safeLink(m.poster);["name","country","platform","episodes","watched","url","note","year","poster"].forEach(function(k){el(k).value=k==="year"?(m.year||""):(m[k]??"")});previewPoster();el("editorTitle").textContent="Chỉnh sửa phim";el("editor").open=true;el("editor").scrollIntoView({behavior:"smooth",block:"start"});el("name").focus()}
+if(b.dataset.action==="plus"){setProgress(m,Math.min(m.episodes||100000,m.watched+1));}
+if(b.dataset.action==="minus"){setProgress(m,Math.max(0,m.watched-1));}
+if(b.dataset.action==="edit"){lookupCancel();editing=m.id;posterRevision++;posterSuppressed=m.posterDisabled===true&&!safeLink(m.poster);["name","country","platform","episodes","watched","url","note","year","poster"].forEach(function(k){el(k).value=k==="year"?(m.year||""):(m[k]??"")});setDraft(m);previewPoster();el("editorTitle").textContent="Chỉnh sửa phim";el("editor").open=true;el("editor").scrollIntoView({behavior:"smooth",block:"start"});el("name").focus()}
 if(b.dataset.action==="delete"){if(b.dataset.confirm!=="yes"){b.dataset.confirm="yes";b.textContent="Xác nhận xóa";return}films=films.filter(function(x){return x.id!==m.id})}
 save();render()});
-el("recover").addEventListener("click",function(){var missing=seed.filter(s=>!films.some(m=>m.id===s.id||m.name===s.name));films.push(...missing.map((m,i)=>({...m,addedAt:Date.now()+i,year:0})));save();render();fillPosters();el("backupStatus").textContent="Đã khôi phục "+missing.length+" phim gốc bị thiếu."});
+el("recover").addEventListener("click",function(){var missing=seed.filter(s=>!films.some(m=>m.id===s.id||m.name===s.name));films.push(...missing.map((m,i)=>normalizeSeason({...m,addedAt:Date.now()+i,year:0})));save();render();fillPosters();el("backupStatus").textContent="Đã khôi phục "+missing.length+" phim gốc bị thiếu."});
 el("export").addEventListener("click",function(){el("json").value=JSON.stringify(films,null,2);el("json").focus();el("json").select();el("backupStatus").textContent="Sao chép dữ liệu trong ô này để lưu vào Ghi chú hoặc Tệp."});
-el("import").addEventListener("click",function(){try{var d=JSON.parse(el("json").value);if(!Array.isArray(d)||d.length>3000||!d.every(valid))throw Error();films=d.map(function(m,i){return {id:"import-"+i+"-"+Date.now(),name:m.name,country:String(m.country||"Chưa rõ"),platform:String(m.platform||"Chưa rõ"),episodes:m.episodes,watched:m.watched,url:safeLink(m.url),note:String(m.note||""),manualState:m.manualState,rating:rating(m.rating),poster:safeLink(m.poster),posterDisabled:m.posterDisabled===true&&!safeLink(m.poster),updatedAt:Number.isFinite(m.updatedAt)?m.updatedAt:(Number.isFinite(m.addedAt)?m.addedAt:d.length-i),year:yearValue(m.year),addedAt:Number.isFinite(m.addedAt)?m.addedAt:d.length-i}});save();render();el("backupStatus").textContent="Đã khôi phục "+films.length+" phim."}catch(e){el("backupStatus").textContent="Bản sao không hợp lệ. Chưa thay đổi dữ liệu."}});
+el("import").addEventListener("click",function(){try{var d=JSON.parse(el("json").value);if(!Array.isArray(d)||d.length>3000||!d.every(valid))throw Error();films=d.map(function(m,i){return normalizeSeason({seasons:m.seasons,currentSeason:m.currentSeason,seasonProgress:m.seasonProgress,id:"import-"+i+"-"+Date.now(),name:m.name,country:String(m.country||"Chưa rõ"),platform:String(m.platform||"Chưa rõ"),episodes:m.episodes,watched:m.watched,url:safeLink(m.url),note:String(m.note||""),manualState:m.manualState,rating:rating(m.rating),poster:safeLink(m.poster),posterDisabled:m.posterDisabled===true&&!safeLink(m.poster),updatedAt:Number.isFinite(m.updatedAt)?m.updatedAt:(Number.isFinite(m.addedAt)?m.addedAt:d.length-i),year:yearValue(m.year),addedAt:Number.isFinite(m.addedAt)?m.addedAt:d.length-i})});save();render();el("backupStatus").textContent="Đã khôi phục "+films.length+" phim."}catch(e){el("backupStatus").textContent="Bản sao không hợp lệ. Chưa thay đổi dữ liệu."}});
 
 var lookupTimer,lookupSeq=0,lookupController,posterSuppressed=false,posterRevision=0,posterCandidate=null;
 function previewPoster(){var p=el("posterPreview"),u=safeLink(el("poster").value.trim());p.hidden=!u;if(u)p.src=u;else p.removeAttribute("src");el("posterStatus").textContent=posterSuppressed?"Sẽ giữ trống ảnh, không tự động tìm lại.":""}
@@ -205,7 +275,7 @@ function mergeCandidates(rows,title,country,year){
   if(!old){var possible=combined.filter(x=>(x.officialMatch||m.officialMatch)&&compatibleMovie(x,m));if(possible.length===1)old=possible[0]}
   if(!old){combined.push({...m});return}
   old.aliases=[...new Set([...namesOf(old),...namesOf(m)])];
-  for(var k of ["country","year","episodes","poster","tvId","url"])if(!old[k]&&m[k])old[k]=m[k];
+  for(var k of ["country","year","episodes","poster","tvId","url","seasons","seasonEpisodes"])if(!old[k]&&m[k])old[k]=m[k];
   if(m.officialMatch){old.platform=joinPlatforms(m.platform,old.officialMatch?old.platform:"");if(m.url&&!old.verifiedVN)old.url=m.url}else if(!old.platform)old.platform=m.platform;
   old.officialMatch=!!(old.officialMatch||m.officialMatch);old.verifiedVN=!!(old.verifiedVN||m.verifiedVN);
   if(m.source&&!old.source.includes(m.source))old.source+=" + "+m.source;
@@ -217,6 +287,71 @@ const WEB_LOOKUP_ENDPOINT="https://kho-phim-lookup.keniz1991.workers.dev/";
 // Google lookup is available automatically. No key or access token is sent to the browser.
 // Remove an obsolete activation fragment if an old activation link was opened.
 try{var incoming=new URL(location.href);if(new URLSearchParams(incoming.hash.slice(1)).has("activate")){incoming.hash="";history.replaceState(history.state,"",incoming.href)}}catch(e){}
+
+function seasonAlias(m){
+ var a=bestPosterAlias(m,m.name);if(a&&a!==m.name&&a.length>=3&&!/^(phim|movie|film|series|drama|vietsub)$/i.test(a))return a;
+ var note=String(m.note||"").split(";")[0].replace(/^(?:Tên quốc tế có thể là |Có thể là )/i,"").replace(/\s*\(\d{4}\).*$/,"").trim();
+ return /^[A-Za-z][A-Za-z0-9 :!&.'-]{2,90}$/.test(note)&&!/^phim|^nguồn|^cần/i.test(note)?note:""
+}
+function seasonResult(data){var n=seasonCount(data?.seasons);return n?{seasons:n,seasonEpisodes:Array.isArray(data.seasonEpisodes)?data.seasonEpisodes:[],source:String(data.source||"Nguồn phim")}:null}
+async function freeSeasonInfo(m,signal){
+ var alias=seasonAlias(m),terms=[...new Set([m.name,alias].filter(Boolean))].slice(0,2),year=yearValue(m.year),country=m.country;
+ var cc={"Hàn Quốc":"KR","Trung Quốc":"CN","Nhật Bản":"JP","Việt Nam":"VN","Thái Lan":"TH","Mỹ":"US","Anh":"GB"};
+ var qid={"Hàn Quốc":"Q884","Trung Quốc":"Q148","Nhật Bản":"Q17","Việt Nam":"Q881","Thái Lan":"Q869","Mỹ":"Q30","Anh":"Q145"};
+ var tvjob=(async()=>{
+  var rows=(await Promise.all(terms.map(q=>posterJSON("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(q),{},signal,3200)))).flatMap(x=>Array.isArray(x)?x:[]);
+  var matches=rows.map(x=>x.show).filter(x=>x&&terms.some(t=>sourceNorm(t)===sourceNorm(x.name))&&(!year||Number(String(x.premiered||"").slice(0,4))===year)&&(!cc[country]||[x.network?.country?.code,x.webChannel?.country?.code].includes(cc[country])));
+  var ids=[...new Set(matches.map(x=>x.id))];if(ids.length!==1)return null;
+  var a=await posterJSON("https://api.tvmaze.com/shows/"+Number(ids[0])+"/seasons",{},signal,3200);
+  var parts=(Array.isArray(a)?a:[]).map(x=>({season:seasonCount(x.number),episodes:intRange(x.episodeOrder,0,100000,0)})).filter(x=>x.season);var n=Math.max(0,...parts.map(x=>x.season));return n&&parts.length===n?{seasons:n,seasonEpisodes:parts,source:"TVmaze"}:null
+ })();
+ var wikijob=(async()=>{
+  var searches=await Promise.all(terms.flatMap(q=>["vi","en"].map(lang=>posterJSON("https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbsearchentities&type=item&limit=5&language="+lang+"&search="+encodeURIComponent(q),{},signal,3200))));
+  var ids=[...new Set(searches.flatMap(x=>(x?.search||[]).map(r=>r.id)).filter(x=>/^Q\d+$/.test(x)))].slice(0,20);if(!ids.length)return null;
+  var d=await posterJSON("https://www.wikidata.org/w/api.php?origin=*&format=json&action=wbgetentities&languages=vi%7Cen%7Cko%7Cja%7Czh&props=labels%7Caliases%7Cclaims&ids="+encodeURIComponent(ids.join("|")),{},signal,3200);
+  var claim=(e,p)=>(e?.claims?.[p]||[]).filter(x=>x.rank!=="deprecated"&&x.mainsnak?.datavalue).map(x=>x.mainsnak.datavalue.value);
+  var hits=Object.values(d?.entities||{}).filter(e=>{
+   var labels=[...Object.values(e.labels||{}).map(x=>x.value),...Object.values(e.aliases||{}).flat().map(x=>x.value)];
+   var types=claim(e,"P31").map(v=>v.id),yr=[...claim(e,"P577"),...claim(e,"P580")].map(x=>Number(String(x.time||"").match(/\d{4}/)?.[0]));
+   return labels.some(t=>terms.some(q=>sourceNorm(t)===sourceNorm(q)))&&(!year||yr.includes(year))&&(!qid[country]||claim(e,"P495").some(x=>x.id===qid[country]))&&(types.some(x=>["Q5398426","Q11424","Q1259759","Q15416","Q21191270","Q506240","Q24856","Q1983062"].includes(x))||claim(e,"P2437").length);
+  });
+  if(hits.length!==1)return null;
+  var e=hits[0],ns=[...new Set(claim(e,"P2437").map(x=>seasonCount(x.amount)).filter(Boolean))];if(ns.length!==1){if(!ns.length&&claim(e,"P31").some(x=>x.id==="Q11424"))return {seasons:1,seasonEpisodes:[{season:1,episodes:1}],source:"Wikidata"};return null}
+  return {seasons:ns[0],seasonEpisodes:[],source:"Wikidata"}
+ })();
+ var r=await Promise.allSettled([tvjob,wikijob]),tv=r[0].status==="fulfilled"?r[0].value:null,wiki=r[1].status==="fulfilled"?r[1].value:null;
+ if(tv&&wiki&&tv.seasons!==wiki.seasons)return null;
+ return tv||wiki
+}
+async function lookupSeasonInfo(m,signal,server=true,search=false){
+ var free=freeSeasonInfo(m,signal).catch(()=>null),alias=seasonAlias(m);
+ // Direct official page and free catalog in parallel; no Google credits unless manually requested.
+ var remote=server?posterJSON(WEB_LOOKUP_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"seasons",title:m.name,alias,year:yearValue(m.year),country:m.country||"",url:safeLink(m.url)||"",search})},signal,7900).then(seasonResult):Promise.resolve(null);
+ var [a,b]=await Promise.all([free,remote]);if(a&&b&&a.seasons!==b.seasons)return null;
+ return a?.seasonEpisodes?.length?a:b||a
+}
+var seasonBatchBusy=false;
+async function updateExistingSeasons(manual=false){
+ if(seasonBatchBusy)return;seasonBatchBusy=true;var button=el("refreshSeasons"),status=el("seasonBatchStatus"),updated=0,checked=0,remoteCalls=0;
+ var now=Date.now(),targets=films.filter(m=>!m.seasons||m.seasons>1&&m.seasonProgress.filter(p=>p.episodes).length<m.seasons).filter(m=>manual||!m.seasonCheckedAt||now-m.seasonCheckedAt>7*86400000);
+ targets.sort((a,b)=>(a.seasonRemoteAt||0)-(b.seasonRemoteAt||0));
+ if(!targets.length){if(manual)status.textContent=" Chưa có phim cần bổ sung.";seasonBatchBusy=false;return}
+ button.disabled=true;
+ try{
+  for(var m of targets){if(editing===m.id||el("editor").open&&!manual)continue;
+   status.textContent=" Đang kiểm tra số phần "+(++checked)+"/"+targets.length;
+   var c=new AbortController(),t=setTimeout(()=>c.abort(),12500),useRemote=remoteCalls<4&&(!!safeLink(m.url)||manual);if(useRemote)remoteCalls++;
+   var info=await lookupSeasonInfo(m,c.signal,useRemote,manual&&useRemote).catch(()=>null);clearTimeout(t);
+   var live=films.find(x=>x.id===m.id&&x.name===m.name);if(!live||editing===m.id)continue;
+   if(useRemote)live.seasonRemoteAt=Date.now();
+   if(info&&addSeasonMetadata(live,info)){updated++;save();render()}
+   if(!manual)live.seasonCheckedAt=Date.now();save()
+  }
+  status.textContent=" Đã bổ sung "+updated+" phim. Các phim chưa xác minh giữ nguyên.";
+ }finally{button.disabled=false;seasonBatchBusy=false}
+}
+el("refreshSeasons").addEventListener("click",()=>updateExistingSeasons(true));
+
 async function searchWebMetadata(title,country,year,signal){
  if(!WEB_LOOKUP_ENDPOINT)return {candidates:[],status:""};
  try{
@@ -244,7 +379,7 @@ var countries={"Q884":"Hàn Quốc","Q148":"Trung Quốc","Q881":"Việt Nam","Q
 var codes={KR:"Hàn Quốc",CN:"Trung Quốc",VN:"Việt Nam",JP:"Nhật Bản",TH:"Thái Lan",US:"Mỹ",GB:"Anh",TW:"Đài Loan",HK:"Hồng Kông"};
 function apply(m,force){if(seq!==lookupSeq)return;posterCandidate=m;function put(k,v){if(v!==undefined&&v!==null&&v!==""&&(force||el(k).value===before[k])){el(k).value=v;before[k]=el(k).value}}
 if(m.country){if(!Array.from(el("country").options).some(o=>o.value===m.country))el("country").add(new Option(m.country,m.country));put("country",m.country)}
-if(m.episodes>0)put("episodes",m.episodes);if(yearValue(m.year))put("year",yearValue(m.year));
+if(m.seasons)fillDraftSeasons(m,force);if(m.episodes>0&&seasonCount(m.seasons)<=1&&!draftCount&&draftSeason===1)put("episodes",m.episodes);else if(m.episodes>0&&draftCount===1&&draftSeason===1&&!Number(el("episodes").value))put("episodes",m.episodes);if(yearValue(m.year))put("year",yearValue(m.year));
 if(m.platform)put("platform",m.platform);
 if(m.url&&safeLink(m.url))put("url",safeLink(m.url));if(m.poster&&!posterSuppressed&&posterRevision===posterRevAtStart)put("poster",m.poster);previewPoster();
 statusEl.textContent="Đã điền thông tin từ "+m.source+". "+(m.verifiedVN?"Đã tìm thấy nguồn trong danh mục Việt Nam. ":m.platform?"Nguồn phát hành chưa xác minh tại Việt Nam. ":"Chưa tìm được nguồn xem. ")+"Hãy kiểm tra và sửa trước khi lưu.";
@@ -261,6 +396,15 @@ async function present(rows,web){
   var choice=++selection,rev=posterRevision;
   apply(m,force);if(web.status)statusEl.textContent+=" "+web.status;
   sourceRow.replaceChildren();sourceLinks(sourceRow,title,m.alias);el("lookup").disabled=false;
+  if(!m.seasons||m.seasons>1&&(!m.seasonEpisodes?.length||m.seasonEpisodes.length<m.seasons)){
+   var sr=draftRevision,sc=new AbortController(),st=setTimeout(()=>sc.abort(),12500);
+   el("seasonStatus").textContent="Đang đối chiếu số phần...";
+   lookupSeasonInfo(m,sc.signal,true,manual).then(info=>{
+    if(seq!==lookupSeq||choice!==selection||draftRevision!==sr)return;
+    if(info){fillDraftSeasons(info);el("seasonStatus").textContent="Đã đối chiếu "+info.seasons+" phần từ "+info.source+"."}
+    else el("seasonStatus").textContent=draftCount?"Đã biết "+draftCount+" phần. Số tập từng phần có thể nhập thủ công.":"Chưa xác minh số phần. Có thể nhập thủ công.";
+   }).catch(()=>{}).finally(()=>clearTimeout(st));
+  }
   // Metadata is visible immediately. Image lookup runs independently.
   if(!posterSuppressed&&posterRevision===rev&&(force||!el("poster").value.trim()||el("poster").value===m.poster)){
    el("posterStatus").textContent="Đang tìm ảnh từ trang phim và Google...";
@@ -306,7 +450,7 @@ if(ids.length){var entities=[];try{entities=Object.values((await wd(ids.slice(0,
 var refs=[...new Set(validEntities.flatMap(e=>["P495","P449","P750"].flatMap(p=>claims(e,p).map(v=>v.id).filter(Boolean))))].slice(0,45);
 var names={};if(refs.length){try{names=(await wd(refs)).entities||{}}catch(e){}}
 function label(e){return e?.labels?.vi?.value||e?.labels?.en?.value||""}
-validEntities.forEach(e=>{var name=label(e),en=e.labels?.en?.value||e.sitelinks?.enwiki?.title||"";if(en&&[name,en,...Object.values(e.aliases||{}).flat().map(x=>x.value)].some(v=>movieNameNorm(v)===movieNameNorm(title)||officialAliases.some(a=>movieNameNorm(v)===movieNameNorm(a))))english.push(en);var c=claims(e,"P495")[0]?.id;var eps=Number(claims(e,"P1113")[0]?.amount)||(claims(e,"P31").some(v=>v.id==="Q11424")?1:0);var providers=[...new Set([...claims(e,"P750"),...claims(e,"P449")].map(v=>label(names[v.id])).filter(n=>/netflix|disney|vieon|fpt|iqiyi|wetv|amazon|prime video|apple tv|hulu|tv360|viki|youtube|wavve|tving|coupang/i.test(n)))];var year=([...claims(e,"P577"),...claims(e,"P580")][0]?.time||"").match(/\d{4}/)?.[0]||"";var aliases=[...Object.values(e.aliases||{}).flat().map(x=>x.value),...Object.values(e.labels||{}).map(x=>x.value),...claims(e,"P1476").map(x=>x.text)];results.push({name:name||en,alias:en,aliases,country:countries[c]||label(names[c]),episodes:eps,platform:providers.join(", "),url:"",source:"Wikidata",year:year})});
+validEntities.forEach(e=>{var name=label(e),en=e.labels?.en?.value||e.sitelinks?.enwiki?.title||"";if(en&&[name,en,...Object.values(e.aliases||{}).flat().map(x=>x.value)].some(v=>movieNameNorm(v)===movieNameNorm(title)||officialAliases.some(a=>movieNameNorm(v)===movieNameNorm(a))))english.push(en);var c=claims(e,"P495")[0]?.id;var eps=Number(claims(e,"P1113")[0]?.amount)||(claims(e,"P31").some(v=>v.id==="Q11424")?1:0);var providers=[...new Set([...claims(e,"P750"),...claims(e,"P449")].map(v=>label(names[v.id])).filter(n=>/netflix|disney|vieon|fpt|iqiyi|wetv|amazon|prime video|apple tv|hulu|tv360|viki|youtube|wavve|tving|coupang/i.test(n)))];var year=([...claims(e,"P577"),...claims(e,"P580")][0]?.time||"").match(/\d{4}/)?.[0]||"";var aliases=[...Object.values(e.aliases||{}).flat().map(x=>x.value),...Object.values(e.labels||{}).map(x=>x.value),...claims(e,"P1476").map(x=>x.text)];results.push({name:name||en,alias:en,aliases,country:countries[c]||label(names[c]),episodes:eps,seasons:seasonCount(claims(e,"P2437")[0]?.amount)||(claims(e,"P31").some(v=>v.id==="Q11424")?1:0),platform:providers.join(", "),url:"",source:"Wikidata",year:year})});
 }
 var queries=[...new Set([title,...english.slice(0,3)])];var tv=await Promise.allSettled(queries.map(q=>get("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(q))));
 tv.forEach(r=>{if(r.status!=="fulfilled")return;r.value.slice(0,4).forEach(x=>{var s=x.show;if(!s||seenIds.has(s.id))return;seenIds.add(s.id);var ch=s.webChannel;results.push({name:s.name,alias:s.name,country:codes[s.network?.country?.code||ch?.country?.code]||"",episodes:0,platform:ch?.name||"",url:"",source:"TVmaze",year:(s.premiered||"").slice(0,4),poster:s.image?.medium||s.image?.original||"",tvId:s.id})})});
@@ -317,7 +461,7 @@ await present(results,web);
 }catch(e){if(seq===lookupSeq)statusEl.textContent="Tra cứu chưa thành công. Thử lại hoặc nhập thủ công."}finally{clearTimeout(timeout);if(seq===lookupSeq)el("lookup").disabled=false}
 }
 
-save();render();fillPosters();
+setDraft(null);save();render();fillPosters();setTimeout(()=>updateExistingSeasons(false),1800);
 
 var checkingUpdate=false,lastUpdateCheck=0;
 function reloadApp(){var u=new URL(location.href);u.searchParams.set("_refresh",Date.now());location.replace(u.href)}
