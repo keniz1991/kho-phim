@@ -1,4 +1,4 @@
-// Kho Phim metadata lookup 2.9. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
+// Kho Phim metadata & poster lookup 3.0. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
 // Returns metadata only; never returns playback URLs from unverified websites.
 const APP_ORIGIN="https://keniz1991.github.io";
 const PROVIDERS=["Coupang Play","Netflix","FPT Play","VieON","iQIYI","WeTV","Disney+","Prime Video","Galaxy Play","Viki","Apple TV+","TVING","Wavve","TV360","K+"];
@@ -105,6 +105,43 @@ async function googleSearch(q,env,signal,gl="vn",hl="vi"){
  if(!res.ok)throw Error("search unavailable");
  return res.json();
 }
+
+// Google Images returns links to public poster images. Keep only portrait art
+// with exact title evidence from recognized catalogs/official platforms.
+// Never fetch arbitrary image URLs from the Worker.
+const imageHosts=["image.tmdb.org","images.justwatch.com","m.media-amazon.com","ia.media-imdb.com","upload.wikimedia.org","nflximg.net","nflximg.com","fptplay.vn","vieon.vn","iq.com","wetv.vip","asianwiki.com","mydramalist.com","koreanfilm.or.kr","kocowa.com","viki.com"];
+const catalogHosts=["themoviedb.org","imdb.com","justwatch.com","wikipedia.org","wikimedia.org","asianwiki.com","mydramalist.com","koreanfilm.or.kr","netflix.com",...SITES.map(x=>x[1])];
+const inHosts=(h,domains)=>domains.some(d=>h===d||h.endsWith("."+d));
+function safePosterURL(s){try{const u=new URL(String(s));return u.protocol==="https:"&&!u.username&&!u.password&&inHosts(host(u.href),imageHosts)?u.href:""}catch{return ""}}
+function imageCandidates(data,names,year,officialUrl){
+ const expected=official(officialUrl), terms=unique(names.map(norm)).filter(n=>n.length>=3);
+ const out=[];
+ for(const row of (Array.isArray(data?.images)?data.images:[]).slice(0,20)){
+  const url=safePosterURL(row.imageUrl),w=Number(row.imageWidth),h=Number(row.imageHeight),txt=norm(row.title);
+  if(!url||!inHosts(host(row.link),catalogHosts)||w<160||h<240||w/h<.45||w/h>.86)continue;
+  const verified=official(row.link);
+  const same=!!(expected&&verified&&expected.platform===verified.platform&&(expected.url===verified.url||(expected.platform==="Netflix"&&expected.url.split("/").pop()===verified.url.split("/").pop())));
+  const exact=terms.some(n=>(" "+txt+" ").includes(" "+n+" "));
+  if(!same&&!exact)continue;
+  const years=unique(String(row.title||"").match(/\b(?:19|20)\d{2}\b/g)||[]);
+  if(year&&years.length&&!years.includes(String(year))&&!same)continue;
+  // Require release year or an exact, trusted poster/title match. A similarly
+  // titled sequel/remake should not be filled automatically.
+  if(!same&&year&&!years.includes(String(year))&&!/\b(?:poster|posters|film|movie|phim|drama)\b/i.test(row.title||""))continue;
+  const score=(same?100:0)+(year&&years.includes(String(year))?40:0)+(/poster/i.test(row.title||"")?20:0)+(host(url)==="image.tmdb.org"?8:0);
+  if(!out.some(m=>m.url===url))out.push({url,score,source:host(row.link)});
+ }
+ return out.sort((a,b)=>b.score-a.score).slice(0,4).map(({url,source})=>({url,source}));
+}
+async function searchPosters(title,alias,year,country,officialUrl,env,signal){
+ const clean=s=>String(s||"").replace(/["\r\n]/g,"").trim();
+ const term=alias&&norm(alias)!==norm(title)?alias:title;
+ const q='"'+clean(term)+'" '+(year||"")+" "+(country||"")+" movie poster";
+ const res=await fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":env.SERPER_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({q,gl:"vn",hl:"vi",num:20}),signal});
+ if(!res.ok)throw Error("Image search unavailable");
+ return imageCandidates(await res.json(),[title,alias],year,officialUrl);
+}
+
 async function equal(a,b){
  if(!a||!b||a.length>180||b.length>180)return false;
  const bytes=new TextEncoder(),[x,y]=await Promise.all([crypto.subtle.digest("SHA-256",bytes.encode(a)),crypto.subtle.digest("SHA-256",bytes.encode(b))]);
@@ -137,6 +174,9 @@ export default {
   if(typeof body.title!=="string")return reply({error:"Invalid title"},400);
   const title=body.title.trim(),country=COUNTRIES.some(c=>c[0]===body.country)?body.country:"",year=safeYear(body.year);
   if(title.length<3||title.length>180||norm(title).length<3||/[\x00-\x1f\x7f]/.test(title))return reply({error:"Invalid title"},400);
+  const posterOnly=body.action==="poster";
+  const alias=posterOnly&&typeof body.alias==="string"&&body.alias.length<=180&&!/[\x00-\x1f\x7f]/.test(body.alias)?body.alias.trim():"";
+  const officialUrl=posterOnly&&typeof body.url==="string"&&body.url.length<=400?body.url:"";
   const perIP=await limited("lookup-ip:"+ip);
   if(perIP===null)return reply({error:"Lookup protection unavailable"},503);
   if(perIP)return reply({error:"Slow down"},429);
@@ -145,14 +185,26 @@ export default {
   const cache=typeof caches!=="undefined"?caches.default:null;
   let cacheKey=null;
   if(cache){try{
-   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([norm(title),country,year])));
-   cacheKey=new Request(new URL("/cache/v29/"+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(posterOnly?['poster',norm(title),norm(alias),country,year,official(officialUrl)?.url||'']:[norm(title),country,year])));
+   cacheKey=new Request(new URL((posterOnly?"/cache/v30/poster/":"/cache/v29/")+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
    const cached=await cache.match(cacheKey);
    if(cached){const data=await cached.json();return reply({...data,status:data.status+" (kết quả lưu tạm)."})}
   }catch{cacheKey=null}}
   const shared=await limited("lookup-shared-v29");
   if(shared===null)return reply({error:"Lookup protection unavailable"},503);
   if(shared)return reply({error:"Slow down"},429);
+  if(posterOnly){
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7500);
+   try{
+    const posters=await searchPosters(title,alias,year,country,officialUrl,env,ctrl.signal);
+    const data={posters,status:posters.length?"Đã tìm ảnh qua Google Images.":"Chưa tìm thấy poster đủ khớp."};
+    if(cache&&cacheKey&&posters.length){
+     const write=cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=21600"}})).catch(()=>{});
+     if(ctx?.waitUntil)ctx.waitUntil(write);else await write;
+    }
+    return reply(data);
+   }catch{return reply({error:"Image search unavailable"},502)}finally{clearTimeout(timer)}
+  }
   const bare=title.replace(/"/g,""),q=bare+" "+country+" "+(year||"");
   const domains=SITES.map(x=>x[1]);
   const group=(ds)=>"("+ds.map(d=>"site:"+d).join(" OR ")+") "+bare;
@@ -201,4 +253,4 @@ export default {
   }finally{clearTimeout(timer)}
  }
 };
-export {metadata,collect,mergeEvidence};
+export {metadata,collect,mergeEvidence,imageCandidates};
