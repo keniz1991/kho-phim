@@ -150,7 +150,7 @@ function imageCandidates(data,names,year,officialUrl){
   if(!same&&year&&!years.includes(String(year))&&!/\b(?:poster|film|movie|phim|drama|series)\b/i.test(row.title||"")&&!trusted)continue;
   const score=(same?120:0)+(portrait?50:0)+(year&&years.includes(String(year))?35:0)+(/poster/i.test(row.title||"")?15:0)+(trusted?10:0);
   const original=safePosterURL(row.imageUrl),thumb=safePosterURL(row.thumbnailUrl);
-  for(const [url,penalty] of [[original,0],[thumb,18]])if(url&&!out.some(x=>x.url===url))out.push({url,score:score-penalty,source:host(row.link),wide:same,official:same});
+  for(const [url,penalty] of [[original,0],[thumb,18]])if(url&&!out.some(x=>x.url===url))out.push({url,score:score-Number(penalty),source:host(row.link),wide:same,official:same});
  }
  return out.sort((a,b)=>b.score-a.score).slice(0,6).map(({url,source,wide,official})=>({url,source,wide,official}));
 }
