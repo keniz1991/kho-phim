@@ -1,4 +1,4 @@
-// Kho Phim metadata & poster lookup 3.0. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
+// Kho Phim metadata & poster lookup 3.1. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
 // Returns metadata only; never returns playback URLs from unverified websites.
 const APP_ORIGIN="https://keniz1991.github.io";
 const PROVIDERS=["Coupang Play","Netflix","FPT Play","VieON","iQIYI","WeTV","Disney+","Prime Video","Galaxy Play","Viki","Apple TV+","TVING","Wavve","TV360","K+"];
@@ -15,10 +15,10 @@ function host(link){try{return new URL(link).hostname.toLowerCase().replace(/^ww
 const SITES=[["FPT Play","fptplay.vn",/\/xem-video\//i],["Netflix","netflix.com",/\/(?:title|watch)\/\d+/i],["VieON","vieon.vn",/\/[^/]+\.html$/i],["iQIYI","iq.com",/\/(?:play|album)\//i],["WeTV","wetv.vip",/\/(?:play|album)\//i],["TV360","tv360.vn",/\/(?:movie|phim|video|series|xem)\//i],["K+","kplus.vn",/\/(?:phim|movie|watch)\//i],["Disney+","disneyplus.com",/\/(?:movies|series|browse)\//i],["Prime Video","primevideo.com",/\/(?:detail|dp)\//i],["Viki","viki.com",/\/tv\//i],["YouTube","youtube.com",/\/(?:watch|playlist)$/i]];
 function official(link){
  try{const u=new URL(link),h=host(link),s=SITES.find(x=>h===x[1]||h.endsWith("."+x[1]));
- if(u.protocol!=="https:"||!s||!s[2].test(u.pathname))return null;
+ if(u.protocol!=="https:"||u.username||u.password||u.port||!s||!s[2].test(u.pathname))return null;
  // YouTube search alone can't establish licensed availability.
  if(s[0]==="YouTube")return null;
- if(s[0]==="Netflix"){const id=u.pathname.match(/\/(?:title|watch)\/(\d+)/i)?.[1];if(!id)return null;const vn=/^\/vn\//i.test(u.pathname);return {platform:s[0],url:"https://www.netflix.com/"+(vn?"vn/":"")+"title/"+id,domain:h,vn}}
+ if(s[0]==="Netflix"){const id=u.pathname.match(/\/(?:title|watch)\/(\d+)/i)?.[1];if(!id)return null;const vn=/^\/vn(?:-\w+)?\//i.test(u.pathname);return {platform:s[0],url:"https://www.netflix.com/"+(vn?"vn/":"")+"title/"+id,domain:h,vn}}
  return {platform:s[0],url:u.origin+u.pathname,domain:h,vn:["FPT Play","VieON","TV360","K+"].includes(s[0])};
  }catch{return null}
 }
@@ -49,7 +49,7 @@ function metadata(row,title,countryHint,yearHint,kind){
  if(!country&&!year&&!ep.length&&!platform&&!(exact&&aliases.length>1))return null;
  // Aliases are only extracted from structured title segments on exact-match pages.
  const names=exact?unique([...aliases,title]):[title];
- return {name:exact&&verified?aliases[0]||title:title,alias:names.find(a=>norm(a)!==q&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(a))||title,aliases:names,country,year,episodes:ep.length===1?ep[0]:0,platform,source:kind+(domain?": "+domain:""),url:verified&&exact?verified.url:"",verifiedVN:!!(verified&&exact&&verified.vn),officialMatch:!!(verified&&exact),exactMatch:exact};
+ return {poster:verified&&exact?safePosterURL(row.imageUrl||row.thumbnailUrl||row.image):"",name:exact&&verified?aliases[0]||title:title,alias:names.find(a=>norm(a)!==q&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(a))||title,aliases:names,country,year,episodes:ep.length===1?ep[0]:0,platform,source:kind+(domain?": "+domain:""),url:verified&&exact?verified.url:"",verifiedVN:!!(verified&&exact&&verified.vn),officialMatch:!!(verified&&exact),exactMatch:exact};
 }
 function collect(data,title,country,year,kind){
  const rows=(Array.isArray(data?.organic)?data.organic:[]).slice(0,12);
@@ -79,25 +79,47 @@ function mergeEvidence(rows,title,country,year){
  }).filter(m=>(!country||!m.country||m.country===country)&&(!year||!m.year||m.year===year)).slice(0,8);
 }
 
-async function netflixMetadata(candidate, title, signal){
- try{
-  if(!candidate.officialMatch||!candidate.url||!/^https:\/\/www\.netflix\.com\/(?:vn\/)?title\/\d+$/.test(candidate.url))return null;
-  const res=await fetch(candidate.url,{redirect:"manual",headers:{"Accept":"text/html","Accept-Language":"vi,en;q=0.7"},signal});
-  if(!res.ok||!String(res.headers.get("content-type")||"").includes("text/html"))return null;
-  // Read bounded HTML, the public title page only.
-  const reader=res.body?.getReader();if(!reader)return null;
-  const decoder=new TextDecoder();let html="",total=0;
-  try{while(total<1000000){const {value,done}=await reader.read();if(done)break;total+=value.length;html+=decoder.decode(value,{stream:true});if(html.includes("</body>"))break}}finally{await reader.cancel().catch(()=>{})}
-  const list=[];
-  for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{const obj=JSON.parse(m[1]);list.push(...(Array.isArray(obj)?obj:[obj]),...(Array.isArray(obj["@graph"])?obj["@graph"]:[]))}catch{}}
-  const item=list.find(v=>v&&["Movie","TVSeries","TVSeason"].includes(v["@type"])&&[v.name,...(Array.isArray(v.alternateName)?v.alternateName:[v.alternateName])].some(n=>norm(n)===norm(title)||candidate.aliases.some(a=>norm(n)===norm(a))));
-  if(!item)return null;
-  const dates=String(item.datePublished||item.dateCreated||"").match(/^(19\d{2}|20\d{2})/);
-  const origin=JSON.stringify(item.countryOfOrigin||item.genre||"");const countryCodes={KR:"Hàn Quốc",CN:"Trung Quốc",JP:"Nhật Bản",VN:"Việt Nam",TH:"Thái Lan",US:"Mỹ",GB:"Anh"};const cs=unique([...COUNTRIES.filter(c=>c[1].test(origin)).map(c=>c[0]),...Object.entries(countryCodes).filter(([k])=>origin.includes('"'+k+'"')).map(([,v])=>v)]);
-  const image=typeof item.image==="string"?item.image:Array.isArray(item.image)?item.image[0]:item.image?.url;
-  const names=unique([...(candidate.aliases||[]),item.name,...(Array.isArray(item.alternateName)?item.alternateName:[item.alternateName])].filter(x=>typeof x==="string"));
-  return {...candidate,aliases:names,country:cs.length===1?cs[0]:candidate.country,year:dates?safeYear(dates[1]):candidate.year,episodes:item["@type"]==="Movie"?1:episodes(item.numberOfEpisodes)||candidate.episodes,poster:typeof image==="string"&&/^https:\/\/[a-z0-9.-]+\.nflximg\.net\//i.test(image)?image:"",source:"Netflix (trang phim chính thức)"};
+
+// Use public, official title pages. Only allow known platform endpoints, and never follow redirects.
+function decodeAttr(s){return String(s||"").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>{const v=Number(n);return v>0&&v<=0x10ffff?String.fromCodePoint(v):""})}
+function attrs(tag){const out={};for(const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g))out[m[1].toLowerCase()]=decodeAttr(m[2]??m[3]??m[4]);return out}
+function flattenImage(v){return typeof v==="string"?[v]:Array.isArray(v)?v.flatMap(flattenImage):v&&typeof v==="object"?flattenImage(v.url||v.contentUrl||v.thumbnailUrl):[]}
+function sameOfficial(a,b){return !!(a&&b&&a.platform===b.platform&&(a.url===b.url||(a.platform==="Netflix"&&a.url.split("/").pop()===b.url.split("/").pop())))}
+function parseOfficialPage(html,candidate,title){
+ const source=official(candidate.url);if(!source)return null;
+ const names=unique([title,candidate.name,candidate.alias,...(candidate.aliases||[])].filter(x=>typeof x==="string")).map(norm).filter(n=>n.length>=3&&!/^(?:phim|movie|film|series|drama|vietsub|netflix|fpt play|watch|xem phim)$/.test(n));
+ const matches=name=>titleAliases(name).some(n=>names.includes(norm(n)));
+ const list=[];
+ for(const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{const obj=JSON.parse(m[1]);list.push(...(Array.isArray(obj)?obj:[obj]),...(Array.isArray(obj["@graph"])?obj["@graph"]:[]))}catch{}}
+ const metas={};for(const m of html.matchAll(/<meta\b[^>]*>/gi)){const a=attrs(m[0]),k=(a.property||a.name||"").toLowerCase();if(k&&a.content&&!metas[k])metas[k]=a.content}
+ if(metas["og:url"]){const canon=official(metas["og:url"]);if(canon&&!sameOfficial(source,canon))return null}
+ const item=list.find(v=>v&&[v["@type"]].flat().some(t=>["Movie","TVSeries","TVSeason","VideoObject"].includes(t))&&[v.name,...[v.alternateName].flat()].some(n=>typeof n==="string"&&matches(n)));
+ const pageTitle=decodeAttr(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"");
+ if(!item&&!matches(metas["og:title"])&&!matches(metas["twitter:title"])&&!matches(pageTitle))return null;
+ const year=safeYear(String(item?.datePublished||item?.dateCreated||"").slice(0,4));if(year&&candidate.year&&year!==Number(candidate.year))return null;
+ let urls=[...flattenImage(item?.image),...flattenImage(item?.thumbnailUrl),metas["og:image:secure_url"],metas["og:image"],metas["twitter:image"]];
+ for(const m of html.matchAll(/<img\b[^>]*>/gi)){const a=attrs(m[0]);if(matches(a.alt)&&!/(?:logo|icon|avatar|profile)/i.test((a.class||"")+" "+(a.id||"")))urls.push(a.src,a["data-src"])}
+ const posters=unique(urls.map(safePosterURL)).slice(0,4).map(url=>({url,source:source.platform,wide:true,official:true}));
+ return {item,posters};
+}
+async function fetchOfficialPage(candidate,title,signal){
+ const of=official(candidate.url);if(!of)return null;
+ try{const res=await fetch(of.url,{redirect:"manual",headers:{"Accept":"text/html","Accept-Language":"vi,en;q=0.8"},signal});
+ if(!res.ok||!String(res.headers.get("content-type")||"").includes("text/html"))return null;
+ const reader=res.body?.getReader();if(!reader)return null;const decoder=new TextDecoder();let html="",total=0;
+ try{while(total<1000000){const {value,done}=await reader.read();if(done)break;total+=value.length;html+=decoder.decode(value,{stream:true});if(html.includes("</body>"))break}}finally{await reader.cancel().catch(()=>{})}
+ return parseOfficialPage(html,candidate,title);
  }catch{return null}
+}
+async function officialMetadata(candidate,title,signal){
+ const found=await fetchOfficialPage(candidate,title,signal);if(!found)return null;
+ const item=found.item||{},year=safeYear(String(item.datePublished||item.dateCreated||"").slice(0,4));
+ const type=[item["@type"]].flat();
+ const countryCodes={KR:"Hàn Quốc",CN:"Trung Quốc",JP:"Nhật Bản",VN:"Việt Nam",TH:"Thái Lan",US:"Mỹ",GB:"Anh"};
+ const origin=JSON.stringify(item.countryOfOrigin||item.genre||"");
+ const cs=unique([...COUNTRIES.filter(c=>c[1].test(origin)).map(c=>c[0]),...Object.entries(countryCodes).filter(([k])=>origin.includes('"'+k+'"')).map(([,v])=>v)]);
+ const names=unique([...(candidate.aliases||[]),item.name,...[item.alternateName].flat()].filter(x=>typeof x==="string"));
+ return {...candidate,aliases:names,alias:names.find(x=>norm(x)!==norm(title)&&/^[A-Za-z][A-Za-z0-9 ':!&.-]+$/.test(x))||candidate.alias,country:cs.length===1?cs[0]:candidate.country,year:year||candidate.year,episodes:type.includes("Movie")?1:episodes(item.numberOfEpisodes)||candidate.episodes,poster:found.posters[0]?.url||candidate.poster||"",source:official(candidate.url).platform+" (trang phim chính thức)"};
 }
 
 async function googleSearch(q,env,signal,gl="vn",hl="vi"){
@@ -109,39 +131,40 @@ async function googleSearch(q,env,signal,gl="vn",hl="vi"){
 // Google Images returns links to public poster images. Keep only portrait art
 // with exact title evidence from recognized catalogs/official platforms.
 // Never fetch arbitrary image URLs from the Worker.
-const imageHosts=["image.tmdb.org","images.justwatch.com","m.media-amazon.com","ia.media-imdb.com","upload.wikimedia.org","nflximg.net","nflximg.com","fptplay.vn","vieon.vn","iq.com","wetv.vip","asianwiki.com","mydramalist.com","koreanfilm.or.kr","kocowa.com","viki.com"];
+const imageHosts=["image.tmdb.org","images.justwatch.com","m.media-amazon.com","ia.media-imdb.com","upload.wikimedia.org","nflximg.net","nflximg.com","fptplay.vn","vieon.vn","iq.com","wetv.vip","asianwiki.com","mydramalist.com","koreanfilm.or.kr","kocowa.com","viki.com","nflxso.net","nflxvideo.net","viki.io","rakuten.com","galaxyplay.vn","cdn.fptplay.vn","tv360.vn","kplus.vn","disneyplus.com","media-amazon.com","gstatic.com"];
 const catalogHosts=["themoviedb.org","imdb.com","justwatch.com","wikipedia.org","wikimedia.org","asianwiki.com","mydramalist.com","koreanfilm.or.kr","netflix.com",...SITES.map(x=>x[1])];
 const inHosts=(h,domains)=>domains.some(d=>h===d||h.endsWith("."+d));
-function safePosterURL(s){try{const u=new URL(String(s));return u.protocol==="https:"&&!u.username&&!u.password&&inHosts(host(u.href),imageHosts)?u.href:""}catch{return ""}}
+function safePosterURL(s){try{const u=new URL(String(s));return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&inHosts(host(u.href),imageHosts)&&(!inHosts(host(u.href),["gstatic.com"])||/^encrypted-tbn\d*\.gstatic\.com$/.test(host(u.href)))&&!/\.(?:svg|ico)(?:$|[?#])/i.test(u.href)?u.href:""}catch{return ""}}
 function imageCandidates(data,names,year,officialUrl){
- const expected=official(officialUrl), terms=unique(names.map(norm)).filter(n=>n.length>=3);
- const out=[];
- for(const row of (Array.isArray(data?.images)?data.images:[]).slice(0,20)){
-  const url=safePosterURL(row.imageUrl),w=Number(row.imageWidth),h=Number(row.imageHeight),txt=norm(row.title);
-  if(!url||!inHosts(host(row.link),catalogHosts)||w<160||h<240||w/h<.45||w/h>.86)continue;
-  const verified=official(row.link);
-  const same=!!(expected&&verified&&expected.platform===verified.platform&&(expected.url===verified.url||(expected.platform==="Netflix"&&expected.url.split("/").pop()===verified.url.split("/").pop())));
+ const expected=official(officialUrl),terms=unique(names.map(norm)).filter(n=>n.length>=3),out=[];
+ for(const row of (Array.isArray(data?.images)?data.images:[]).slice(0,30)){
+  const w=Number(row.imageWidth),h=Number(row.imageHeight),txt=norm(row.title), same=sameOfficial(expected,official(row.link));
   const exact=terms.some(n=>(" "+txt+" ").includes(" "+n+" "));
   if(!same&&!exact)continue;
   const years=unique(String(row.title||"").match(/\b(?:19|20)\d{2}\b/g)||[]);
   if(year&&years.length&&!years.includes(String(year))&&!same)continue;
-  // Require release year or an exact, trusted poster/title match. A similarly
-  // titled sequel/remake should not be filled automatically.
-  if(!same&&year&&!years.includes(String(year))&&!/\b(?:poster|posters|film|movie|phim|drama)\b/i.test(row.title||""))continue;
-  const score=(same?100:0)+(year&&years.includes(String(year))?40:0)+(/poster/i.test(row.title||"")?20:0)+(host(url)==="image.tmdb.org"?8:0);
-  if(!out.some(m=>m.url===url))out.push({url,score,source:host(row.link)});
+  const portrait=!w||!h||(w>=120&&h>=170&&w/h>=.45&&w/h<=.90);
+  if(!portrait&&!same)continue;
+  const trusted=inHosts(host(row.link),catalogHosts);
+  if(!same&&!trusted&&!(year&&years.includes(String(year))&&/poster|áp phích/i.test(row.title||"")))continue;
+  if(!same&&year&&!years.includes(String(year))&&!/\b(?:poster|film|movie|phim|drama|series)\b/i.test(row.title||"")&&!trusted)continue;
+  const score=(same?120:0)+(portrait?50:0)+(year&&years.includes(String(year))?35:0)+(/poster/i.test(row.title||"")?15:0)+(trusted?10:0);
+  const original=safePosterURL(row.imageUrl),thumb=safePosterURL(row.thumbnailUrl);
+  for(const [url,penalty] of [[original,0],[thumb,18]])if(url&&!out.some(x=>x.url===url))out.push({url,score:score-penalty,source:host(row.link),wide:same,official:same});
  }
- return out.sort((a,b)=>b.score-a.score).slice(0,4).map(({url,source})=>({url,source}));
+ return out.sort((a,b)=>b.score-a.score).slice(0,6).map(({url,source,wide,official})=>({url,source,wide,official}));
 }
 async function searchPosters(title,alias,year,country,officialUrl,env,signal){
  const clean=s=>String(s||"").replace(/["\r\n]/g,"").trim();
  const term=alias&&norm(alias)!==norm(title)?alias:title;
- const q='"'+clean(term)+'" '+(year||"")+" "+(country||"")+" movie poster";
- const res=await fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":env.SERPER_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({q,gl:"vn",hl:"vi",num:20}),signal});
- if(!res.ok)throw Error("Image search unavailable");
- return imageCandidates(await res.json(),[title,alias],year,officialUrl);
+ const eng=COUNTRIES.find(c=>c[0]===country)?.[2]||"";
+ const q=clean(term)+" "+(year||"")+" "+eng+" poster";
+ const jobs=[fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":env.SERPER_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({q,gl:"vn",hl:"vi",num:24}),signal}).then(async res=>{if(!res.ok)throw Error("Image search unavailable");return imageCandidates(await res.json(),[title,alias],year,officialUrl)})];
+ if(official(officialUrl))jobs.push(fetchOfficialPage({name:title,alias,aliases:[title,alias],year,url:officialUrl},title,signal).then(x=>x?.posters||[]));
+ const results=await Promise.allSettled(jobs),officialPics=results[1]?.status==="fulfilled"?results[1].value:[],googlePics=results[0].status==="fulfilled"?results[0].value:[];
+ if(!officialPics.length&&results[0].status!=="fulfilled")throw Error("Image search unavailable");
+ return [...officialPics,...googlePics].filter((p,i,a)=>a.findIndex(v=>v.url===p.url)===i).slice(0,8);
 }
-
 async function equal(a,b){
  if(!a||!b||a.length>180||b.length>180)return false;
  const bytes=new TextEncoder(),[x,y]=await Promise.all([crypto.subtle.digest("SHA-256",bytes.encode(a)),crypto.subtle.digest("SHA-256",bytes.encode(b))]);
@@ -186,7 +209,7 @@ export default {
   let cacheKey=null;
   if(cache){try{
    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(posterOnly?['poster',norm(title),norm(alias),country,year,official(officialUrl)?.url||'']:[norm(title),country,year])));
-   cacheKey=new Request(new URL((posterOnly?"/cache/v30/poster/":"/cache/v29/")+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
+   cacheKey=new Request(new URL((posterOnly?"/cache/v31/poster/":"/cache/v29/")+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
    const cached=await cache.match(cacheKey);
    if(cached){const data=await cached.json();return reply({...data,status:data.status+" (kết quả lưu tạm)."})}
   }catch{cacheKey=null}}
@@ -194,10 +217,10 @@ export default {
   if(shared===null)return reply({error:"Lookup protection unavailable"},503);
   if(shared)return reply({error:"Slow down"},429);
   if(posterOnly){
-   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7500);
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6500);
    try{
     const posters=await searchPosters(title,alias,year,country,officialUrl,env,ctrl.signal);
-    const data={posters,status:posters.length?"Đã tìm ảnh qua Google Images.":"Chưa tìm thấy poster đủ khớp."};
+    const data={posters,status:posters.length?"Đã tìm ảnh từ trang phim và Google Images.":"Chưa tìm thấy poster đủ khớp."};
     if(cache&&cacheKey&&posters.length){
      const write=cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=21600"}})).catch(()=>{});
      if(ctx?.waitUntil)ctx.waitUntil(write);else await write;
@@ -208,44 +231,50 @@ export default {
   const bare=title.replace(/"/g,""),q=bare+" "+country+" "+(year||"");
   const domains=SITES.map(x=>x[1]);
   const group=(ds)=>"("+ds.map(d=>"site:"+d).join(" OR ")+") "+bare;
-  const searches=[["Google",q+" phim thông tin số tập"],["FPT Play (Google)","site:fptplay.vn "+bare],["Netflix (Google)","site:netflix.com "+bare],["VieON (Google)","site:vieon.vn "+bare],["Nền tảng châu Á (Google)",group(domains.slice(3,5).concat("viki.com"))],["Nền tảng khác (Google)",group(domains.slice(5,9).concat("youtube.com"))],["Motchill (Google)",q+" Motchill thông tin phim số tập"]];
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
+  const primary=[["Netflix (Google)","site:netflix.com "+bare],["FPT Play (Google)","site:fptplay.vn "+bare],["VieON (Google)","site:vieon.vn "+bare],["Nền tảng châu Á (Google)",group(["iq.com","wetv.vip","viki.com"])],["Nền tảng khác (Google)",group(["tv360.vn","kplus.vn","disneyplus.com","primevideo.com"])]];
+  const fallback=[["Google",q+" phim thông tin số tập"],["Motchill (Google)",q+" Motchill thông tin phim số tập"]];
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),13500);
   try{
-   // Bounded concurrency avoids exceeding the Worker's simultaneous connection limit.
-   const settled=[];
-   for(let i=0;i<searches.length;i+=5)settled.push(...await Promise.allSettled(searches.slice(i,i+5).map(x=>googleSearch(x[1],env,ctrl.signal))));
-   const ok=settled.filter(x=>x.status==="fulfilled").length;
-   if(!ok)return reply({error:"Search unavailable"},502);
-   const rows=settled.flatMap((r,i)=>r.status==="fulfilled"?collect(r.value,title,country,year,searches[i][0]):[]);
-   let first=mergeEvidence(rows,title,country,year);
-   const netflix=first.filter(x=>x.officialMatch&&x.platform.includes("Netflix")&&(!x.country||!x.year||!x.episodes));
-   if(netflix.length===1&&!ctrl.signal.aborted){const local=new AbortController(),short=setTimeout(()=>local.abort(),2500);try{const found=await netflixMetadata(netflix[0],title,local.signal);if(found){rows.push(found);first=mergeEvidence(rows,title,country,year)}}finally{clearTimeout(short)}}
-   let more=0;
-   // When an exact official title is found but details are missing, resolve its alternate name.
-   // Do not spend extra credits if the title is ambiguous or the information is complete.
-   const trusted=first.filter(x=>x.officialMatch);
-   if(trusted.length===1&&(!trusted[0].country||!trusted[0].year||!trusted[0].episodes)){
-    const known=trusted[0],aliases=unique([known.alias,...known.aliases]).filter(x=>norm(x)!==norm(title)&&x.length<140);
-    const alias=aliases.find(x=>/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||aliases[0]||(known.name!==title?known.name:"");
-    const netflixId=known.url?.match(/^https:\/\/www\.netflix\.com\/(?:vn\/)?title\/(\d+)$/)?.[1];
-    if((alias||netflixId)&&!ctrl.signal.aborted){
-     const a=(alias||known.name).replace(/"/g,""),queries=[['Google (tên khác)','"'+a+'" phim'],['Nguồn chính thức (tên khác)',netflixId?"site:netflix.com/title/"+netflixId:"(site:fptplay.vn OR site:vieon.vn OR site:netflix.com OR site:iq.com OR site:wetv.vip) "+a]];
-     const extra=await Promise.allSettled(queries.map((x,i)=>googleSearch(x[1],env,ctrl.signal,netflixId&&i===1?"us":"vn",netflixId&&i===1?"en":"vi")));
-     extra.forEach((r,i)=>{if(r.status!=="fulfilled")return;more++;rows.push(...collect(r.value,alias||known.name,country,year,queries[i][0]));
-      // A Netflix title ID is stable across languages. Use only an exact ID match, not a fuzzy title.
-      if(netflixId&&i===1)for(const row of (r.value?.organic||[]).slice(0,12)){
-       const of=official(row.link);if(!of||of.platform!=="Netflix"||of.url.split("/").pop()!==netflixId)continue;
-       const names=titleAliases(row.title).filter(v=>!/official site|netflix official|trang web netflix/i.test(v));if(!names.length)continue;
-       const m=metadata(row,names[0],country,year,"Netflix (cùng mã phim)");if(m)rows.push({...m,name:known.name,alias:names[0],aliases:unique([...known.aliases,...names,title]),url:known.url,verifiedVN:known.verifiedVN});
-      }
-     });
-    }
+   let ok=0,attempted=0,more=0;
+   const rows=[];
+   async function runSearches(searches,ms){
+    const local=new AbortController(),abort=()=>local.abort(),short=setTimeout(abort,ms);
+    ctrl.signal.addEventListener("abort",abort,{once:true});
+    try{const results=await Promise.allSettled(searches.map(x=>googleSearch(x[1],env,local.signal)));attempted+=searches.length;
+    results.forEach((r,i)=>{if(r.status==="fulfilled"){ok++;rows.push(...collect(r.value,title,country,year,searches[i][0]))}});return results}
+    finally{clearTimeout(short);ctrl.signal.removeEventListener("abort",abort)}
    }
+   await runSearches(primary,5200);
+   let first=mergeEvidence(rows,title,country,year),trusted=first.filter(x=>x.officialMatch);
+   const enrich=async(candidate)=>{
+    const local=new AbortController(),short=setTimeout(()=>local.abort(),2600);
+    try{const found=await officialMetadata(candidate,title,local.signal);if(found)rows.push(found)}finally{clearTimeout(short)}
+   };
+   // A matching platform is enough to show the user; only broaden the search when needed.
+   if(trusted.length===1)await enrich(trusted[0]);
+   first=mergeEvidence(rows,title,country,year);trusted=first.filter(x=>x.officialMatch);
+   if(!trusted.length||trusted.length>1||!trusted[0].country||!trusted[0].year||!trusted[0].episodes){
+    const known=trusted.length===1?trusted[0]:null;
+    const netflixId=known?.url?.match(/^https:\/\/www\.netflix\.com\/(?:vn\/)?title\/(\d+)$/)?.[1];
+    const alias=known?.aliases?.find(x=>norm(x)!==norm(title)&&/^[A-Za-z][A-Za-z0-9 ':!&.-]+$/.test(x));
+    const rest=known?[...fallback]:fallback;
+    if(netflixId)rest.push(["Netflix (cùng mã phim)","site:netflix.com/title/"+netflixId]);
+    else if(alias)rest.push(["Google (tên khác)",'"'+alias.replace(/"/g,"")+'" phim']);
+    const local=new AbortController(),short=setTimeout(()=>local.abort(),4500);
+    const extra=await Promise.allSettled(rest.map((x,i)=>googleSearch(x[1],env,local.signal,netflixId&&i===2?"us":"vn",netflixId&&i===2?"en":"vi")));clearTimeout(short);attempted+=rest.length;
+    extra.forEach((r,i)=>{if(r.status!=="fulfilled")return;ok++;more++;rows.push(...collect(r.value,title,country,year,rest[i][0]));
+     if(netflixId&&i===2)for(const row of (r.value?.organic||[]).slice(0,12)){const of=official(row.link);if(!of||of.platform!=="Netflix"||of.url.split("/").pop()!==netflixId)continue;
+      const names=titleAliases(row.title);if(!names.length)continue;const m=metadata(row,names[0],country,year,"Netflix (cùng mã phim)");if(m)rows.push({...m,name:known.name,alias:names[0],aliases:unique([...known.aliases,...names,title]),url:known.url,verifiedVN:known.verifiedVN});
+     }
+    });
+    if(!known){const matches=mergeEvidence(rows,title,country,year).filter(x=>x.officialMatch);if(matches.length===1&&!ctrl.signal.aborted)await enrich(matches[0])}
+   }
+   if(!ok)return reply({error:"Search unavailable"},502);
    const candidates=mergeEvidence(rows,title,country,year);
-   const status="Đã tìm Google và các nền tảng ("+ok+"/"+searches.length+" nhóm truy vấn thành công). "+(more?"Đã đối chiếu tên khác. ":"")+(rows.some(x=>x.source.startsWith("Motchill"))?"Có thông tin đối chiếu từ Motchill.":"Chưa có dữ liệu Motchill đủ rõ.");
+   const status="Đã ưu tiên Netflix, FPT Play, VieON và các nền tảng ("+ok+"/"+attempted+" nhóm thành công). "+(more?"Đã bổ sung dữ liệu từ Google.":"Không cần chờ Google tổng hợp.");
    const data={candidates,status};
    // Only cache positive, fully successful searches; failures and empty results can retry.
-   if(cache&&cacheKey&&ok===searches.length&&candidates.length){
+   if(cache&&cacheKey&&ok===attempted&&candidates.length){
     const write=cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=21600"}})).catch(()=>{});
     if(ctx?.waitUntil)ctx.waitUntil(write);else await write;
    }
@@ -253,4 +282,4 @@ export default {
   }finally{clearTimeout(timer)}
  }
 };
-export {metadata,collect,mergeEvidence,imageCandidates};
+export {metadata,collect,mergeEvidence,imageCandidates,parseOfficialPage};
