@@ -1,4 +1,4 @@
-// Kho Phim metadata lookup. Secrets: SERPER_API_KEY, LOOKUP_TOKEN, optional LOOKUP_TOKEN_V28.
+// Kho Phim metadata lookup 2.9. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
 // Returns metadata only; never returns playback URLs from unverified websites.
 const APP_ORIGIN="https://keniz1991.github.io";
 const PROVIDERS=["Coupang Play","Netflix","FPT Play","VieON","iQIYI","WeTV","Disney+","Prime Video","Galaxy Play","Viki","Apple TV+","TVING","Wavve","TV360","K+"];
@@ -111,21 +111,48 @@ async function equal(a,b){
  let diff=0;const u=new Uint8Array(x),v=new Uint8Array(y);for(let i=0;i<u.length;i++)diff|=u[i]^v[i];return diff===0;
 }
 export default {
- async fetch(request,env){
+ async fetch(request,env,ctx){
   const origin=request.headers.get("Origin"),cors={"Access-Control-Allow-Origin":APP_ORIGIN,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, X-Lookup-Token","Vary":"Origin","Cache-Control":"no-store"};
   const reply=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{...cors,"Content-Type":"application/json; charset=utf-8"}});
   if(origin!==APP_ORIGIN)return reply({error:"Forbidden"},403);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(request.method!=="POST")return reply({error:"Method not allowed"},405);
-  if(!env.SERPER_API_KEY||(!env.LOOKUP_TOKEN&&!env.LOOKUP_TOKEN_V28))return reply({error:"Not configured"},503);
+  if(!env.SERPER_API_KEY)return reply({error:"Not configured"},503);
+  // The public app no longer needs a token. Restrict browser access to the app origin,
+  // preserve legacy authenticated clients, and fail closed on anonymous requests if
+  // the Cloudflare rate-limiter is unavailable. Origin is not authentication.
   const token=request.headers.get("X-Lookup-Token");
-  if(!await equal(token,env.LOOKUP_TOKEN)&&!await equal(token,env.LOOKUP_TOKEN_V28))return reply({error:"Unauthorized"},401);
-  // Optional Cloudflare native rate-limit binding: 10 lookups per minute per device IP.
-  if(env.LOOKUP_LIMITER){const {success}=await env.LOOKUP_LIMITER.limit({key:request.headers.get("CF-Connecting-IP")||"default"});if(!success)return reply({error:"Slow down"},429)}
-  let body;try{const raw=await request.text();if(raw.length>1024)return reply({error:"Too large"},413);body=JSON.parse(raw);if(!body||typeof body!=="object")return reply({error:"Bad request"},400)}catch{return reply({error:"Bad request"},400)}
-  if(body.action==="activate")return reply({activated:true});
-  const title=String(body.title||"").trim(),country=COUNTRIES.some(c=>c[0]===body.country)?body.country:"",year=safeYear(body.year);
-  if(title.length<3||title.length>180||/[\x00-\x1f\x7f]/.test(title))return reply({error:"Invalid title"},400);
+  const legacy=!!token&&(await equal(token,env.LOOKUP_TOKEN)||await equal(token,env.LOOKUP_TOKEN_V28));
+  if(token&&!legacy)return reply({error:"Unauthorized"},401);
+  const ip=request.headers.get("CF-Connecting-IP");
+  if(!env.LOOKUP_LIMITER||!ip)return reply({error:"Lookup protection unavailable"},503);
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||""))return reply({error:"JSON required"},415);
+  if(Number(request.headers.get("Content-Length")||0)>1024)return reply({error:"Too large"},413);
+  let body;try{const raw=await request.text();if(raw.length>1024)return reply({error:"Too large"},413);body=JSON.parse(raw);if(!body||typeof body!=="object"||Array.isArray(body))return reply({error:"Bad request"},400)}catch{return reply({error:"Bad request"},400)}
+  const limited=async key=>{try{return !(await env.LOOKUP_LIMITER.limit({key})).success}catch{return null}};
+  if(body.action==="activate"){
+   if(!legacy)return reply({error:"Unauthorized"},401);
+   return reply({activated:true});
+  }
+  if(typeof body.title!=="string")return reply({error:"Invalid title"},400);
+  const title=body.title.trim(),country=COUNTRIES.some(c=>c[0]===body.country)?body.country:"",year=safeYear(body.year);
+  if(title.length<3||title.length>180||norm(title).length<3||/[\x00-\x1f\x7f]/.test(title))return reply({error:"Invalid title"},400);
+  const perIP=await limited("lookup-ip:"+ip);
+  if(perIP===null)return reply({error:"Lookup protection unavailable"},503);
+  if(perIP)return reply({error:"Slow down"},429);
+  // Share metadata-only results (no user data) across identical searches in a region.
+  // Cache API and rate limiting are location-local, not an exact global billing cap.
+  const cache=typeof caches!=="undefined"?caches.default:null;
+  let cacheKey=null;
+  if(cache){try{
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([norm(title),country,year])));
+   cacheKey=new Request(new URL("/cache/v29/"+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
+   const cached=await cache.match(cacheKey);
+   if(cached){const data=await cached.json();return reply({...data,status:data.status+" (kết quả lưu tạm)."})}
+  }catch{cacheKey=null}}
+  const shared=await limited("lookup-shared-v29");
+  if(shared===null)return reply({error:"Lookup protection unavailable"},503);
+  if(shared)return reply({error:"Slow down"},429);
   const bare=title.replace(/"/g,""),q=bare+" "+country+" "+(year||"");
   const domains=SITES.map(x=>x[1]);
   const group=(ds)=>"("+ds.map(d=>"site:"+d).join(" OR ")+") "+bare;
@@ -164,7 +191,13 @@ export default {
    }
    const candidates=mergeEvidence(rows,title,country,year);
    const status="Đã tìm Google và các nền tảng ("+ok+"/"+searches.length+" nhóm truy vấn thành công). "+(more?"Đã đối chiếu tên khác. ":"")+(rows.some(x=>x.source.startsWith("Motchill"))?"Có thông tin đối chiếu từ Motchill.":"Chưa có dữ liệu Motchill đủ rõ.");
-   return reply({candidates,status});
+   const data={candidates,status};
+   // Only cache positive, fully successful searches; failures and empty results can retry.
+   if(cache&&cacheKey&&ok===searches.length&&candidates.length){
+    const write=cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=21600"}})).catch(()=>{});
+    if(ctx?.waitUntil)ctx.waitUntil(write);else await write;
+   }
+   return reply(data);
   }finally{clearTimeout(timer)}
  }
 };
