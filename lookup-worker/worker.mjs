@@ -1,4 +1,4 @@
-// Kho Phim metadata & poster lookup 3.1. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
+// Kho Phim metadata, poster & season lookup 3.2. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
 // Returns metadata only; never returns playback URLs from unverified websites.
 const APP_ORIGIN="https://keniz1991.github.io";
 const PROVIDERS=["Coupang Play","Netflix","FPT Play","VieON","iQIYI","WeTV","Disney+","Prime Video","Galaxy Play","Viki","Apple TV+","TVING","Wavve","TV360","K+"];
@@ -25,6 +25,38 @@ function official(link){
 function titleAliases(t){
  return unique(String(t||"").split(/\s*[|｜]\s*|\s+[–—]\s+|\s+-\s+/).map(v=>v.trim().replace(/\s*\((?:[^)]*\b(?:film|series|drama|phim)\b[^)]*|(?:19|20)\d{2})\)\s*$/i,"").replace(/^(?:watch|xem(?: phim)?)\s+/i,"")).filter(v=>v.length>=2&&!/^(?:tập\s*\d|episode\s*\d|season\s*\d|phần\s*\d|trang web netflix|netflix|fpt play|vieon|phim (?:hài|hành động|tình cảm|kinh dị|truyền hình|điện ảnh)|watch online|xem phim|phim online|motchill|wikipedia|imdb|mydramalist|asianwiki|kbs world|\d{4}$)/i.test(v)));
 }
+
+// Season data: only explicit counts and matched title pages. 0 means unknown.
+const seasonCount=v=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=100?Number(v):0;
+function explicitSeasons(s){
+ const text=String(s||"").replace(/<[^>]+>/g," ");
+ const nums=unique([...text.matchAll(/(?:\b(?:number of seasons|seasons|số (?:mùa|phần)|tổng số (?:mùa|phần))\s*[:：]\s*(\d{1,3})\b|\b(\d{1,3})\s*(?:seasons?\b|(?:mùa|phần)(?!\p{L})))/giu)].map(m=>seasonCount(m[1]||m[2])));
+ return nums.length===1?nums[0]:0;
+}
+function schemaSeasons(item,html=""){
+ const types=[item?.["@type"]].flat();if(types.includes("Movie"))return {seasons:1,seasonEpisodes:[{season:1,episodes:1}]};
+ const parts=[item?.containsSeason||item?.season||[]].flat().filter(x=>x&&typeof x==="object");
+ const rows=parts.map(x=>({season:seasonCount(x.seasonNumber),episodes:episodes(x.numberOfEpisodes)})).filter(x=>x.season&&x.episodes);
+ const max=Math.max(0,...parts.map(x=>seasonCount(x.seasonNumber))),count=seasonCount(item?.numberOfSeasons)||max;
+ // Netflix's actual title page often has a dedicated season-count element.
+ let shown=0;
+ for(const m of String(html).matchAll(/<(?:div|span)\b[^>]*(?:data-uia=["'][^"']*(?:number-of-seasons|season-count)[^"']*["']|class=["'][^"']*\b(?:title-info-metadata-item|duration)\b[^"']*["'])[^>]*>([^<]{1,100})<\/(?:div|span)>/gi)){
+  const v=explicitSeasons(m[1]);if(v)shown=Math.max(shown,v);
+ }
+ const seasons=count||shown;
+ if(seasons===1&&!rows.length&&episodes(item?.numberOfEpisodes))rows.push({season:1,episodes:episodes(item.numberOfEpisodes)});
+ return {seasons,seasonEpisodes:rows.filter(x=>!seasons||x.season<=seasons)};
+}
+async function seasonCatalog(title,alias,country,year,signal){
+ const names=unique([title,alias].map(norm)).filter(x=>x.length>=3),rows=[];
+ await Promise.all(unique([title,alias]).slice(0,2).map(async term=>{try{const r=await fetch("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(term),{signal});if(r.ok)rows.push(...await r.json())}catch{}}));
+ const countryCodes={"Hàn Quốc":"KR","Trung Quốc":"CN","Nhật Bản":"JP","Việt Nam":"VN","Thái Lan":"TH","Mỹ":"US","Anh":"GB"};
+ const hits=rows.map(x=>x.show).filter(x=>x&&names.includes(norm(x.name))&&(!year||Number(String(x.premiered||"").slice(0,4))===year)&&(!countryCodes[country]||[x.network?.country?.code,x.webChannel?.country?.code].includes(countryCodes[country])));
+ const ids=unique(hits.map(x=>x.id));if(ids.length!==1)return null;
+ try{const r=await fetch("https://api.tvmaze.com/shows/"+Number(ids[0])+"/seasons",{signal});if(!r.ok)return null;const list=await r.json();const parts=list.map(x=>({season:seasonCount(x.number),episodes:episodes(x.episodeOrder)})).filter(x=>x.season);const n=Math.max(0,...parts.map(x=>x.season));if(n&&parts.length===n)return {seasons:n,seasonEpisodes:parts,source:"TVmaze"};}catch{}
+ return null;
+}
+
 function metadata(row,title,countryHint,yearHint,kind){
  const titleText=String(row.title||""),snippet=String(row.snippet||""),attrs=Object.entries(row.attributes||{}).map(([k,v])=>k+": "+v).join(". ");
  const evidence=titleText+" "+snippet+" "+attrs, q=norm(title);
@@ -49,7 +81,7 @@ function metadata(row,title,countryHint,yearHint,kind){
  if(!country&&!year&&!ep.length&&!platform&&!(exact&&aliases.length>1))return null;
  // Aliases are only extracted from structured title segments on exact-match pages.
  const names=exact?unique([...aliases,title]):[title];
- return {poster:verified&&exact?safePosterURL(row.imageUrl||row.thumbnailUrl||row.image):"",name:exact&&verified?aliases[0]||title:title,alias:names.find(a=>norm(a)!==q&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(a))||title,aliases:names,country,year,episodes:ep.length===1?ep[0]:0,platform,source:kind+(domain?": "+domain:""),url:verified&&exact?verified.url:"",verifiedVN:!!(verified&&exact&&verified.vn),officialMatch:!!(verified&&exact),exactMatch:exact};
+ return {seasons:exact?explicitSeasons(snippet+" "+attrs):0,seasonEpisodes:[],poster:verified&&exact?safePosterURL(row.imageUrl||row.thumbnailUrl||row.image):"",name:exact&&verified?aliases[0]||title:title,alias:names.find(a=>norm(a)!==q&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(a))||title,aliases:names,country,year,episodes:ep.length===1?ep[0]:0,platform,source:kind+(domain?": "+domain:""),url:verified&&exact?verified.url:"",verifiedVN:!!(verified&&exact&&verified.vn),officialMatch:!!(verified&&exact),exactMatch:exact};
 }
 function collect(data,title,country,year,kind){
  const rows=(Array.isArray(data?.organic)?data.organic:[]).slice(0,12);
@@ -74,8 +106,10 @@ function mergeEvidence(rows,title,country,year){
   const vals=k=>unique(g.map(x=>x[k])), known=g.find(x=>x.officialMatch)||g[0], officialRows=g.filter(x=>x.officialMatch);
   const ep=unique((officialRows.some(x=>x.episodes)?officialRows:g).map(x=>x.episodes));
   const pl=unique((officialRows.length?officialRows:g).map(x=>x.platform));
+  const structured=g.find(x=>x.seasonEpisodes?.length&&x.seasons), seasonValues=unique((officialRows.some(x=>x.seasons)?officialRows:g).map(x=>x.seasons));
+  const seasons=structured?.seasons||(seasonValues.length===1?seasonValues[0]:0);
   const alias=unique(g.flatMap(x=>x.aliases||[]));
-  return {...known,poster:officialRows.find(x=>x.poster)?.poster||"",alias:alias.find(x=>norm(x)!==norm(title)&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||known.alias,aliases:alias,country:vals("country").length===1?vals("country")[0]:"",year:vals("year").length===1?vals("year")[0]:0,episodes:ep.length===1?ep[0]:0,platform:pl.join(", "),source:unique(g.map(x=>x.source)).slice(0,4).join(" + "),url:(g.find(x=>x.verifiedVN&&x.url)||known).url,verifiedVN:g.some(x=>x.verifiedVN)};
+  return {...known,seasons,seasonEpisodes:structured?.seasonEpisodes||[],poster:officialRows.find(x=>x.poster)?.poster||"",alias:alias.find(x=>norm(x)!==norm(title)&&/^[a-zA-Z][a-zA-Z0-9 '\-:]+$/.test(x))||known.alias,aliases:alias,country:vals("country").length===1?vals("country")[0]:"",year:vals("year").length===1?vals("year")[0]:0,episodes:ep.length===1?ep[0]:0,platform:pl.join(", "),source:unique(g.map(x=>x.source)).slice(0,4).join(" + "),url:(g.find(x=>x.verifiedVN&&x.url)||known).url,verifiedVN:g.some(x=>x.verifiedVN)};
  }).filter(m=>(!country||!m.country||m.country===country)&&(!year||!m.year||m.year===year)).slice(0,8);
 }
 
@@ -100,7 +134,7 @@ function parseOfficialPage(html,candidate,title){
  let urls=[...flattenImage(item?.image),...flattenImage(item?.thumbnailUrl),metas["og:image:secure_url"],metas["og:image"],metas["twitter:image"]];
  for(const m of html.matchAll(/<img\b[^>]*>/gi)){const a=attrs(m[0]);if(matches(a.alt)&&!/(?:logo|icon|avatar|profile)/i.test((a.class||"")+" "+(a.id||"")))urls.push(a.src,a["data-src"])}
  const posters=unique(urls.map(safePosterURL)).slice(0,4).map(url=>({url,source:source.platform,wide:true,official:true}));
- return {item,posters};
+ return {item,posters,...schemaSeasons(item,html)};
 }
 async function fetchOfficialPage(candidate,title,signal){
  const of=official(candidate.url);if(!of)return null;
@@ -119,7 +153,7 @@ async function officialMetadata(candidate,title,signal){
  const origin=JSON.stringify(item.countryOfOrigin||item.genre||"");
  const cs=unique([...COUNTRIES.filter(c=>c[1].test(origin)).map(c=>c[0]),...Object.entries(countryCodes).filter(([k])=>origin.includes('"'+k+'"')).map(([,v])=>v)]);
  const names=unique([...(candidate.aliases||[]),item.name,...[item.alternateName].flat()].filter(x=>typeof x==="string"));
- return {...candidate,aliases:names,alias:names.find(x=>norm(x)!==norm(title)&&/^[A-Za-z][A-Za-z0-9 ':!&.-]+$/.test(x))||candidate.alias,country:cs.length===1?cs[0]:candidate.country,year:year||candidate.year,episodes:type.includes("Movie")?1:episodes(item.numberOfEpisodes)||candidate.episodes,poster:found.posters[0]?.url||candidate.poster||"",source:official(candidate.url).platform+" (trang phim chính thức)"};
+ return {...candidate,seasons:found.seasons||candidate.seasons||0,seasonEpisodes:found.seasonEpisodes||[],aliases:names,alias:names.find(x=>norm(x)!==norm(title)&&/^[A-Za-z][A-Za-z0-9 ':!&.-]+$/.test(x))||candidate.alias,country:cs.length===1?cs[0]:candidate.country,year:year||candidate.year,episodes:type.includes("Movie")?1:episodes(item.numberOfEpisodes)||candidate.episodes,poster:found.posters[0]?.url||candidate.poster||"",source:official(candidate.url).platform+" (trang phim chính thức)"};
 }
 
 async function googleSearch(q,env,signal,gl="vn",hl="vi"){
@@ -197,9 +231,9 @@ export default {
   if(typeof body.title!=="string")return reply({error:"Invalid title"},400);
   const title=body.title.trim(),country=COUNTRIES.some(c=>c[0]===body.country)?body.country:"",year=safeYear(body.year);
   if(title.length<3||title.length>180||norm(title).length<3||/[\x00-\x1f\x7f]/.test(title))return reply({error:"Invalid title"},400);
-  const posterOnly=body.action==="poster";
-  const alias=posterOnly&&typeof body.alias==="string"&&body.alias.length<=180&&!/[\x00-\x1f\x7f]/.test(body.alias)?body.alias.trim():"";
-  const officialUrl=posterOnly&&typeof body.url==="string"&&body.url.length<=400?body.url:"";
+  const posterOnly=body.action==="poster",seasonOnly=body.action==="seasons";
+  const alias=(posterOnly||seasonOnly)&&typeof body.alias==="string"&&body.alias.length<=180&&!/[\x00-\x1f\x7f]/.test(body.alias)?body.alias.trim():"";
+  const officialUrl=(posterOnly||seasonOnly)&&typeof body.url==="string"&&body.url.length<=400?body.url:"";
   const perIP=await limited("lookup-ip:"+ip);
   if(perIP===null)return reply({error:"Lookup protection unavailable"},503);
   if(perIP)return reply({error:"Slow down"},429);
@@ -208,14 +242,35 @@ export default {
   const cache=typeof caches!=="undefined"?caches.default:null;
   let cacheKey=null;
   if(cache){try{
-   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(posterOnly?['poster',norm(title),norm(alias),country,year,official(officialUrl)?.url||'']:[norm(title),country,year])));
-   cacheKey=new Request(new URL((posterOnly?"/cache/v31/poster/":"/cache/v29/")+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(posterOnly||seasonOnly?[posterOnly?"poster":"seasons",norm(title),norm(alias),country,year,official(officialUrl)?.url||"",seasonOnly&&body.search===true]:[norm(title),country,year])));
+   cacheKey=new Request(new URL((posterOnly?"/cache/v31/poster/":seasonOnly?"/cache/v32/seasons/":"/cache/v32/metadata/")+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
    const cached=await cache.match(cacheKey);
    if(cached){const data=await cached.json();return reply({...data,status:data.status+" (kết quả lưu tạm)."})}
   }catch{cacheKey=null}}
   const shared=await limited("lookup-shared-v29");
   if(shared===null)return reply({error:"Lookup protection unavailable"},503);
   if(shared)return reply({error:"Slow down"},429);
+  if(seasonOnly){
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7200);
+   try{
+    const jobs=[seasonCatalog(title,alias,country,year,ctrl.signal)];
+    if(official(officialUrl))jobs.push(fetchOfficialPage({name:title,alias,aliases:[title,alias],year,url:officialUrl},title,ctrl.signal).then(x=>x?.seasons?{seasons:x.seasons,seasonEpisodes:x.seasonEpisodes,source:official(officialUrl).platform}:null));
+    const found=await Promise.allSettled(jobs),catalog=found[0]?.status==="fulfilled"?found[0].value:null,page=found[1]?.status==="fulfilled"?found[1].value:null;
+    let result=page||catalog;
+    if(page&&catalog&&page.seasons===catalog.seasons&&catalog.seasonEpisodes?.length)result={...page,seasonEpisodes:catalog.seasonEpisodes,source:page.source+" + TVmaze"};
+    if(!result&&body.search===true&&!ctrl.signal.aborted){
+     // One search only, explicitly requested by the user. Do not guess season count from a season number.
+     try{const term=(alias||title).replace(/["\r\n]/g,""), data=await googleSearch('"'+term+'" '+(year||"")+" "+country+" tổng số phần number of seasons",env,ctrl.signal);
+      const hits=collect(data,title,country,year,"Google (số phần)").concat(alias?collect(data,alias,country,year,"Google (số phần)"):[]);
+      const exact=hits.filter(x=>x.exactMatch&&x.seasons&&((country&&x.country===country)||(year&&x.year===year)||x.officialMatch));
+      const counts=unique(exact.map(x=>x.seasons));if(counts.length===1)result={seasons:counts[0],seasonEpisodes:[],source:"Google"};
+     }catch{}
+    }
+    const data=result?{...result,status:"Đã tìm số phần."}:{seasons:0,seasonEpisodes:[],status:"Chưa xác minh số phần."};
+    if(result&&cache&&cacheKey){const write=cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=21600"}})).catch(()=>{});if(ctx?.waitUntil)ctx.waitUntil(write);else await write}
+    return reply(data);
+   }finally{clearTimeout(timer)}
+  }
   if(posterOnly){
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6500);
    try{
@@ -282,4 +337,4 @@ export default {
   }finally{clearTimeout(timer)}
  }
 };
-export {metadata,collect,mergeEvidence,imageCandidates,parseOfficialPage};
+export {metadata,collect,mergeEvidence,imageCandidates,parseOfficialPage,explicitSeasons,schemaSeasons};
