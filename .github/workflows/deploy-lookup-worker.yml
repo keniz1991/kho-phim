@@ -1,0 +1,27 @@
+name: Deploy Kho Phim lookup Worker
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kho-phim-lookup-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout approved code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test lookup backend
+        run: node lookup-worker/test-firecrawl.mjs
+      - name: Deploy only kho-phim-lookup
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.KHO_PHIM_CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.KHO_PHIM_CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: lookup-worker
+          command: deploy
