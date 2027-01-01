@@ -16,3 +16,10 @@
 
 ## Kiểm thử
 Kiểm tra cú pháp JS và bộ kiểm thử mô phỏng frontend/backend địa phương trước khi triển khai. Cần kiểm tra request live và kết quả thực tế; không ghi khóa API hay mã truy cập vào GitHub. 
+
+## Firecrawl dự phòng — đề xuất 02/01/2027
+
+Mặc định TẮT. Bổ sung tối đa một truy vấn Firecrawl v2 khi bấm tra cứu phim mà các kết quả Serper/trang phim thiếu thông tin hoặc ảnh poster không tìm được. Giữ nguyên TVmaze, nguồn Google, quy tắc khớp tên/năm/quốc gia và danh sách domain ảnh. Không dùng ảnh hoặc link phim không khớp, không lấy video, không coi kết quả quốc tế là xác minh nơi xem tại Việt Nam. Chỉ gửi tựa phim, năm/quốc gia công khai hoặc truy vấn poster, không gửi danh sách phim. Không chạy Firecrawl cho công việc điền poster nền (frontend hiện tại chỉ gọi server poster khi yêu cầu Google).
+
+Kiểm thử: `node lookup-worker/test-firecrawl.mjs` (mock, không gọi API thật).
+Chỉ kích hoạt sau khi xác minh tài khoản Firecrawl API có hạn mức miễn phí và không tự nạp/vượt gói: thêm secret `FIRECRAWL_API_KEY` trong Worker **kho-phim-lookup**, sau đó đặt `FIRECRAWL_ENABLED=1`. Không lấy token OAuth ChatGPT, không chép secret vào mã nguồn. Binding `FIRECRAWL_LIMITER` giới hạn 2 lần/phút từng vùng, không phải hạn mức toàn cầu; không bật nếu không bảo đảm chi phí bằng 0. Request bổ sung tối đa 2,8 giây và nằm trong deadline Worker hiện có. Lỗi Firecrawl giữ nguyên kết quả hiện tại; không retry. Tài liệu API: https://docs.firecrawl.dev/api-reference/endpoint/search.
