@@ -1,3 +1,4 @@
+import {firecrawlEnabled,firecrawlSearch} from "./firecrawl.mjs";
 // Kho Phim metadata, poster & season lookup 3.2. Secret SERPER_API_KEY stays server-side; legacy tokens remain supported.
 // Returns metadata only; never returns playback URLs from unverified websites.
 const APP_ORIGIN="https://keniz1991.github.io";
@@ -196,8 +197,14 @@ async function searchPosters(title,alias,year,country,officialUrl,env,signal){
  const jobs=[fetch("https://google.serper.dev/images",{method:"POST",headers:{"X-API-KEY":env.SERPER_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({q,gl:"vn",hl:"vi",num:24}),signal}).then(async res=>{if(!res.ok)throw Error("Image search unavailable");return imageCandidates(await res.json(),[title,alias],year,officialUrl)})];
  if(official(officialUrl))jobs.push(fetchOfficialPage({name:title,alias,aliases:[title,alias],year,url:officialUrl},title,signal).then(x=>x?.posters||[]));
  const results=await Promise.allSettled(jobs),officialPics=results[1]?.status==="fulfilled"?results[1].value:[],googlePics=results[0].status==="fulfilled"?results[0].value:[];
- if(!officialPics.length&&results[0].status!=="fulfilled")throw Error("Image search unavailable");
- return [...officialPics,...googlePics].filter((p,i,a)=>a.findIndex(v=>v.url===p.url)===i).slice(0,8);
+ // Search only when trusted existing poster sources failed; keep existing image allowlists.
+ let extra=[];
+ if(!officialPics.length&&!googlePics.length&&!signal.aborted&&firecrawlEnabled(env)){
+  const hits=await firecrawlSearch(q,"images",env,fetch,signal);
+  extra=imageCandidates({images:hits.map(x=>({...x,link:x.url}))},[title,alias],year,officialUrl);
+ }
+ if(!officialPics.length&&!extra.length&&results[0].status!=="fulfilled")throw Error("Image search unavailable");
+ return [...officialPics,...googlePics,...extra].filter((p,i,a)=>a.findIndex(v=>v.url===p.url)===i).slice(0,8);
 }
 async function equal(a,b){
  if(!a||!b||a.length>180||b.length>180)return false;
@@ -242,7 +249,7 @@ export default {
   const cache=typeof caches!=="undefined"?caches.default:null;
   let cacheKey=null;
   if(cache){try{
-   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(posterOnly||seasonOnly?[posterOnly?"poster":"seasons",norm(title),norm(alias),country,year,official(officialUrl)?.url||"",seasonOnly&&body.search===true]:[norm(title),country,year])));
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode((firecrawlEnabled(env)&&!seasonOnly?"fc-v1|":"")+JSON.stringify(posterOnly||seasonOnly?[posterOnly?"poster":"seasons",norm(title),norm(alias),country,year,official(officialUrl)?.url||"",seasonOnly&&body.search===true]:[norm(title),country,year])));
    cacheKey=new Request(new URL((posterOnly?"/cache/v31/poster/":seasonOnly?"/cache/v32/seasons/":"/cache/v32/metadata/")+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),request.url).href);
    const cached=await cache.match(cacheKey);
    if(cached){const data=await cached.json();return reply({...data,status:data.status+" (kết quả lưu tạm)."})}
@@ -275,7 +282,7 @@ export default {
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6500);
    try{
     const posters=await searchPosters(title,alias,year,country,officialUrl,env,ctrl.signal);
-    const data={posters,status:posters.length?"Đã tìm ảnh từ trang phim và Google Images.":"Chưa tìm thấy poster đủ khớp."};
+    const data={posters,status:posters.length?"Đã tìm ảnh từ các nguồn tra cứu được phép.":"Chưa tìm thấy poster đủ khớp."};
     if(cache&&cacheKey&&posters.length){
      const write=cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=21600"}})).catch(()=>{});
      if(ctx?.waitUntil)ctx.waitUntil(write);else await write;
@@ -324,9 +331,18 @@ export default {
     });
     if(!known){const matches=mergeEvidence(rows,title,country,year).filter(x=>x.officialMatch);if(matches.length===1&&!ctrl.signal.aborted)await enrich(matches[0])}
    }
-   if(!ok)return reply({error:"Search unavailable"},502);
+   // One bounded fallback after existing sources; do not override conflicting evidence.
+   const beforeFirecrawl=mergeEvidence(rows,title,country,year);
+   let usedFirecrawl=false;
+   if(!ctrl.signal.aborted&&firecrawlEnabled(env)&&(!beforeFirecrawl.length||!beforeFirecrawl.some(x=>x.officialMatch&&x.country&&x.year&&x.episodes))){
+    const hits=await firecrawlSearch(q.trim().slice(0,200)+" phim số tập năm phát hành","web",env,fetch,ctrl.signal);
+    const safeHits=hits.filter(x=>inHosts(host(x.url),catalogHosts)).map(x=>({title:x.title,link:x.url,snippet:x.description||""}));
+    const extra=collect({organic:safeHits},title,country,year,"Firecrawl").filter(x=>x.exactMatch&&(x.officialMatch||x.country&&x.year));
+    if(extra.length){rows.push(...extra);usedFirecrawl=true}
+   }
+   if(!ok&&!usedFirecrawl)return reply({error:"Search unavailable"},502);
    const candidates=mergeEvidence(rows,title,country,year);
-   const status="Đã ưu tiên Netflix, FPT Play, VieON và các nền tảng ("+ok+"/"+attempted+" nhóm thành công). "+(more?"Đã bổ sung dữ liệu từ Google.":"Không cần chờ Google tổng hợp.");
+   const status="Đã ưu tiên Netflix, FPT Play, VieON và các nền tảng ("+ok+"/"+attempted+" nhóm thành công). "+(more?"Đã bổ sung dữ liệu từ Google.":ok?"Không cần chờ Google tổng hợp.":"Google chưa trả kết quả.")+(usedFirecrawl?" Đã bổ sung nguồn Firecrawl.":"");
    const data={candidates,status};
    // Only cache positive, fully successful searches; failures and empty results can retry.
    if(cache&&cacheKey&&ok===attempted&&candidates.length){
